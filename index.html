@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kintsugi 金継ぎ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --gold-ink: #9c7018;
+      --gold-btn: #f3d789;
+      --charcoal: #17191d;
+      --charcoal-sub: rgba(23, 25, 29, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #121417;
+      color: var(--charcoal);
+      font-family: 'Cormorant Garamond', 'Didot', 'Bodoni 72', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #141619;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle museum-grade editorial scrim behind final caption for crisp legibility on bright marble */
+    .caption-scrim {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: clamp(160px, 28vh, 260px);
+      background: linear-gradient(
+        to top,
+        rgba(14, 16, 20, 0.78) 0%,
+        rgba(14, 16, 20, 0.44) 48%,
+        rgba(14, 16, 20, 0) 100%
+      );
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+    }
+
+    .caption-scrim.visible {
+      opacity: 1;
+    }
+
+    /* Minimal end caption */
+    .caption {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(26px, 5.5vh, 56px);
+      transform: translateX(-50%) translateY(10px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition:
+        opacity 2.2s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+      width: min(92vw, 680px);
+      z-index: 4;
+    }
+
+    .caption.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .caption h1 {
+      font-weight: 400;
+      font-size: clamp(1.7rem, 3.8vw, 3.0rem);
+      letter-spacing: 0.15em;
+      color: #f4f0e6;
+      line-height: 1.15;
+      text-shadow: 0 2px 22px rgba(0, 0, 0, 0.65);
+    }
+
+    .caption h1 .jp {
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 0.78em;
+      color: #e6c36c;
+      letter-spacing: 0.18em;
+      margin-left: 0.38em;
+      vertical-align: 0.04em;
+    }
+
+    .caption p {
+      margin-top: clamp(6px, 1vh, 11px);
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(0.95rem, 1.45vw, 1.22rem);
+      letter-spacing: 0.055em;
+      color: rgba(244, 240, 230, 0.82);
+      text-shadow: 0 1px 16px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Tasteful dark frosted stone Replay pill — crisp against bright marble */
+    .replay-btn {
+      position: absolute;
+      top: clamp(16px, 2.8vh, 28px);
+      right: clamp(16px, 2.8vw, 30px);
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(230, 195, 108, 0.42);
+      background: rgba(18, 20, 25, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--gold-btn);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.94rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      opacity: 0.82;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+      transition:
+        opacity 0.3s ease,
+        border-color 0.3s ease,
+        background-color 0.3s ease,
+        transform 0.2s ease,
+        box-shadow 0.3s ease;
+    }
+
+    .replay-btn:hover,
+    .replay-btn:focus-visible {
+      opacity: 1;
+      border-color: rgba(243, 215, 137, 0.85);
+      background: rgba(16, 18, 23, 0.86);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.36);
+      outline: none;
+    }
+
+    .replay-btn:active {
+      transform: scale(0.97);
+    }
+
+    .replay-btn.ready {
+      opacity: 0.96;
+      border-color: rgba(243, 215, 137, 0.66);
+    }
+
+    .replay-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .replay-btn:hover svg {
+      transform: rotate(-45deg);
+    }
+
+    @media (max-width: 540px) {
+      .replay-btn {
+        padding: 7px 14px;
+        font-size: 0.82rem;
+        gap: 6px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .caption,
+      .caption-scrim {
+        transition: opacity 0.6s ease;
+        transform: translateX(-50%) translateY(0);
+      }
+      .caption-scrim {
+        transform: none;
+      }
+      .replay-btn,
+      .replay-btn svg {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <canvas id="canvas" aria-label="Photorealistic top-down animation of Kintsugi, a full-bleed white marble slab shattering and mending with flowing liquid gold"></canvas>
+
+    <button id="replayBtn" class="replay-btn" type="button" aria-label="Replay Kintsugi animation">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      <span>Replay</span>
+    </button>
+
+    <div id="captionScrim" class="caption-scrim" aria-hidden="true"></div>
+    <header id="caption" class="caption" aria-live="polite">
+      <h1>Kintsugi<span class="jp">金継ぎ</span></h1>
+      <p>Brokenness honored in gold — made whole once more.</p>
+    </header>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // TIMELINE (~20 seconds total, no falling slab — starts whole & shatters)
+      // =========================================================================
+      const TIMELINE = {
+        IMPACT: 0.68,             // Brief calm beat on pristine marble, then violent shatter
+        SHATTER_END: 0.81,        // All cracks snap across entire slab within ~130ms
+        SETTLE_END: 1.55,         // Shards settle into micro-jolted positions
+        GOLD_START: 2.65,         // Liquid gold enters at viewport border crack openings
+        GOLD_END: 13.85,          // ~11.2s organic viscous flow inward to center
+        COOL_START: 13.85,        // Thermal flash & molten -> burnished metallic 24k gold
+        COOL_END: 15.65,
+        UNIFY_START: 14.25,       // Shards ease tightly back together
+        UNIFY_END: 16.65,
+        SWEEP_START: 16.05,       // Warm diagonal gallery light band sweeps across slab
+        SWEEP_END: 18.25,
+        CAPTION_IN: 17.75,        // Minimal title & one line fade in
+        TOTAL: 20.0
+      };
+
+      // Top-left gallery raking light direction (creates 3D relief purely on a 2D plane)
+      const LIGHT_X = -0.66;
+      const LIGHT_Y = -0.75;
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const replayBtn = document.getElementById('replayBtn');
+      const captionEl = document.getElementById('caption');
+      const captionScrimEl = document.getElementById('captionScrim');
+
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let prefersReducedMotion = reducedMotionQuery.matches;
+
+      // =========================================================================
+      // DETERMINISTIC PRNG & MATH HELPERS
+      // =========================================================================
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeInOutQuint = (t) => {
+        const c = clamp(t, 0, 1);
+        return c < 0.5 ? 16 * c * c * c * c * c : 1 - Math.pow(-2 * c + 2, 5) / 2;
+      };
+      const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+
+      function lerpColor(c1, c2, t) {
+        const c = clamp(t, 0, 1);
+        return [
+          Math.round(c1[0] + (c2[0] - c1[0]) * c),
+          Math.round(c1[1] + (c2[1] - c1[1]) * c),
+          Math.round(c1[2] + (c2[2] - c1[2]) * c)
+        ];
+      }
+
+      function rgbStr(c, a = 1) {
+        return a >= 0.999
+          ? `rgb(${c[0]},${c[1]},${c[2]})`
+          : `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+      }
+
+      // =========================================================================
+      // FAST 2D NOISE FOR PHOTOREALISTIC CARRARA / CALACATTA MARBLE
+      // =========================================================================
+      function createNoise2D(seed) {
+        const rng = mulberry32(seed);
+        const perm = new Uint8Array(512);
+        const vals = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+          perm[i] = i;
+          vals[i] = rng();
+        }
+        for (let i = 255; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = perm[i];
+          perm[i] = perm[j];
+          perm[j] = tmp;
+        }
+        for (let i = 0; i < 256; i++) perm[i + 256] = perm[i];
+
+        function valueNoise(x, y) {
+          const xi = Math.floor(x);
+          const yi = Math.floor(y);
+          const xf = x - xi;
+          const yf = y - yi;
+          const u = xf * xf * (3 - 2 * xf);
+          const v = yf * yf * (3 - 2 * yf);
+          const X = xi & 255;
+          const Y = yi & 255;
+          const a = vals[perm[perm[X] + Y]];
+          const b = vals[perm[perm[X + 1] + Y]];
+          const c = vals[perm[perm[X] + Y + 1]];
+          const d = vals[perm[perm[X + 1] + Y + 1]];
+          return lerp(lerp(a, b, u), lerp(c, d, u), v);
+        }
+
+        function fbm(x, y, octaves = 5) {
+          let sum = 0;
+          let amp = 0.5;
+          let freq = 1;
+          let norm = 0;
+          for (let i = 0; i < octaves; i++) {
+            sum += amp * valueNoise(x * freq, y * freq);
+            norm += amp;
+            amp *= 0.5;
+            freq *= 2.03;
+          }
+          return sum / norm;
+        }
+
+        function ridged(x, y, octaves = 4) {
+          let sum = 0;
+          let amp = 0.5;
+          let freq = 1;
+          let norm = 0;
+          for (let i = 0; i < octaves; i++) {
+            const n = 1.0 - Math.abs(valueNoise(x * freq, y * freq) * 2.0 - 1.0);
+            sum += amp * n * n;
+            norm += amp;
+            amp *= 0.5;
+            freq *= 2.08;
+          }
+          return sum / norm;
+        }
+
+        return { valueNoise, fbm, ridged };
+      }
+
+      // =========================================================================
+      // PHOTOREALISTIC FULL-VIEWPORT MARBLE & STONE TEXTURE GENERATOR
+      // =========================================================================
+      function buildMarbleTexture(w, h, dprVal, seed) {
+        // Compute geological noise field at crisp ~680px max axis (fast ~55ms)
+        const maxAxis = 680;
+        const aspect = w / Math.max(h, 1);
+        const nw = aspect >= 1 ? maxAxis : Math.max(260, Math.round(maxAxis * aspect));
+        const nh = aspect >= 1 ? Math.max(260, Math.round(maxAxis / aspect)) : maxAxis;
+
+        const lowCanvas = document.createElement('canvas');
+        lowCanvas.width = nw;
+        lowCanvas.height = nh;
+        const lctx = lowCanvas.getContext('2d');
+        const img = lctx.createImageData(nw, nh);
+        const data = img.data;
+
+        const n1 = createNoise2D(seed + 101);
+        const n2 = createNoise2D(seed + 311);
+        const n3 = createNoise2D(seed + 719);
+        const rng = mulberry32(seed + 509);
+
+        const angle = -0.38 + (rng() - 0.5) * 0.26;
+        const ca = Math.cos(angle);
+        const sa = Math.sin(angle);
+        const sxRatio = w / Math.max(w, h);
+        const syRatio = h / Math.max(w, h);
+
+        for (let y = 0; y < nh; y++) {
+          const ny = (y / nh) * syRatio;
+          for (let x = 0; x < nw; x++) {
+            const nx = (x / nw) * sxRatio;
+
+            // Rotated geological strata coordinate
+            const rx = nx * ca - ny * sa;
+            const ry = nx * sa + ny * ca;
+
+            // Two-stage domain warp (authentic metamorphic marble folding)
+            const qx = n1.fbm(nx * 2.6 + 1.4, ny * 2.6 + 3.8, 4);
+            const qy = n2.fbm(nx * 2.8 + 7.1, ny * 2.8 + 1.9, 4);
+            const wx = n1.fbm(nx * 3.8 + qx * 2.1, ny * 3.8 + qy * 2.1, 4);
+            const wy = n2.fbm(nx * 4.1 + qy * 1.9 + 4.2, ny * 4.1 + qx * 1.9, 4);
+
+            // Soft cloudy Calacatta / Carrara mineral body
+            const cloud = n1.fbm(nx * 2.1 + qx * 0.9, ny * 2.1 + qy * 0.9, 5);
+            const microStone = n3.valueNoise(nx * 95, ny * 95);
+            const fineCrystal = n3.valueNoise(nx * 210, ny * 210);
+
+            // Primary bold sweeping marble veins with soft smoky mineral halo + crisp graphite spine
+            const bandPhase = rx * 9.8 + wx * 4.6 + wy * 2.0;
+            const distFromVein = Math.abs(Math.sin(bandPhase));
+            const veinMask = smoothstep(0.22, 0.84, qx * 0.7 + wy * 0.45);
+            const veinHalo = Math.pow(clamp(1.0 - distFromVein, 0, 1), 3.6) * veinMask;
+            const veinCore = Math.pow(clamp(1.0 - distFromVein, 0, 1), 16.0) * veinMask;
+
+            // Secondary feathery intersecting veins
+            const band2 = (rx * 16.5 - ry * 5.2) + wy * 5.8 + wx * 2.4;
+            const dist2 = Math.abs(Math.sin(band2));
+            const vein2 = Math.pow(clamp(1.0 - dist2, 0, 1), 13.0) * smoothstep(0.28, 0.82, qy);
+
+            // Organic mineral ridge network (subtle branching micro-veins)
+            const webRidge = Math.pow(n3.ridged(nx * 6.2 + wx * 1.3, ny * 6.2 + wy * 1.3, 4), 5.5);
+
+            // Warm ivory-taupe mineral wash (gives stone lifelike warmth, avoids sterile digital grey)
+            const warmWash = smoothstep(0.38, 0.8, n2.fbm(nx * 2.5 + 5.2, ny * 2.5 + 2.3, 4));
+            const warmVeinTrace = veinHalo * smoothstep(0.45, 0.82, n3.fbm(nx * 5.0, ny * 5.0, 3));
+
+            // Base honed Carrara white with realistic stone variation
+            let r = 242 - cloud * 15 + (microStone - 0.5) * 4.5 + (fineCrystal - 0.5) * 2.8;
+            let g = 240 - cloud * 14 + (microStone - 0.5) * 4.2 + (fineCrystal - 0.5) * 2.8;
+            let b = 236 - cloud * 11.5 + (microStone - 0.5) * 4.0 + (fineCrystal - 0.5) * 2.6;
+
+            // Warm subtle mineral undertone
+            r += warmWash * 4.2 + warmVeinTrace * 6.0;
+            g += warmWash * 2.0 + warmVeinTrace * 2.2;
+            b -= warmWash * 3.8 + warmVeinTrace * 5.0;
+
+            // Soft smoky mineral halo around major veins
+            const haloAmt = veinHalo * 0.25;
+            r = lerp(r, 178, haloAmt);
+            g = lerp(g, 181, haloAmt);
+            b = lerp(b, 185, haloAmt);
+
+            // Delicate branching ridge veins
+            const webAmt = webRidge * 0.24;
+            r = lerp(r, 152, webAmt);
+            g = lerp(g, 155, webAmt);
+            b = lerp(b, 160, webAmt);
+
+            // Secondary slate veins
+            const v2Amt = vein2 * 0.36;
+            r = lerp(r, 132, v2Amt);
+            g = lerp(g, 136, v2Amt);
+            b = lerp(b, 143, v2Amt);
+
+            // Deep graphite-grey mineral core inside primary veins
+            const coreAmt = veinCore * 0.56;
+            r = lerp(r, 88, coreAmt);
+            g = lerp(g, 92, coreAmt);
+            b = lerp(b, 99, coreAmt);
+
+            const idx = (y * nw + x) * 4;
+            data[idx] = clamp(Math.round(r), 0, 255);
+            data[idx + 1] = clamp(Math.round(g), 0, 255);
+            data[idx + 2] = clamp(Math.round(b), 0, 255);
+            data[idx + 3] = 255;
+          }
+        }
+        lctx.putImageData(img, 0, 0);
+
+        // Full-resolution honed marble canvas
+        const full = document.createElement('canvas');
+        full.width = Math.round(w * dprVal);
+        full.height = Math.round(h * dprVal);
+        const fctx = full.getContext('2d');
+        fctx.imageSmoothingEnabled = true;
+        fctx.imageSmoothingQuality = 'high';
+        fctx.drawImage(lowCanvas, 0, 0, full.width, full.height);
+
+        fctx.save();
+        fctx.scale(dprVal, dprVal);
+
+        // High-res delicate geological micro-veins (subtle, feathery, never pen-like)
+        for (let v = 0; v < 14; v++) {
+          let x = rng() * w;
+          let y = rng() * h;
+          let dir = angle + (rng() - 0.5) * 0.65;
+          const steps = 18 + Math.floor(rng() * 22);
+          fctx.beginPath();
+          fctx.moveTo(x, y);
+          for (let s = 0; s < steps; s++) {
+            dir += (rng() - 0.5) * 0.34;
+            x += Math.cos(dir) * (12 + rng() * 20);
+            y += Math.sin(dir) * (12 + rng() * 20);
+            fctx.lineTo(x, y);
+          }
+          const isWarm = rng() < 0.3;
+          fctx.strokeStyle = isWarm
+            ? `rgba(156, 138, 114, ${(0.035 + rng() * 0.045).toFixed(3)})`
+            : `rgba(112, 117, 126, ${(0.04 + rng() * 0.055).toFixed(3)})`;
+          fctx.lineWidth = 0.8 + rng() * 1.8;
+          fctx.lineCap = 'round';
+          fctx.lineJoin = 'round';
+          fctx.stroke();
+        }
+
+        // Fine physical stone grain overlay (breaks digital smoothness for true realism)
+        const grainTile = document.createElement('canvas');
+        grainTile.width = 180;
+        grainTile.height = 180;
+        const gctx = grainTile.getContext('2d');
+        const gimg = gctx.createImageData(180, 180);
+        for (let i = 0; i < gimg.data.length; i += 4) {
+          const v = 128 + Math.floor((rng() - 0.5) * 52);
+          gimg.data[i] = v;
+          gimg.data[i + 1] = v;
+          gimg.data[i + 2] = v;
+          gimg.data[i + 3] = 11;
+        }
+        gctx.putImageData(gimg, 0, 0);
+        fctx.fillStyle = fctx.createPattern(grainTile, 'repeat');
+        fctx.fillRect(0, 0, w, h);
+
+        // Overhead directional gallery raking light (subtle 3D surface polish on 2D plane)
+        const raking = fctx.createRadialGradient(
+          w * 0.28,
+          h * 0.22,
+          Math.min(w, h) * 0.05,
+          w * 0.52,
+          h * 0.54,
+          Math.hypot(w, h) * 0.78
+        );
+        raking.addColorStop(0.0, 'rgba(255, 254, 249, 0.22)');
+        raking.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
+        raking.addColorStop(0.82, 'rgba(32, 36, 44, 0.08)');
+        raking.addColorStop(1.0, 'rgba(18, 22, 28, 0.19)');
+        fctx.fillStyle = raking;
+        fctx.fillRect(0, 0, w, h);
+
+        fctx.restore();
+        return full;
+      }
+
+      // Dark stone sub-base texture visible deep inside open crevices & missing splinter cavities
+      function buildCreviceSubstrate(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(w * 0.5, h * 0.48, 20, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.6);
+        grad.addColorStop(0, '#191b20');
+        grad.addColorStop(0.6, '#111317');
+        grad.addColorStop(1, '#0a0b0e');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, w, h);
+
+        const tile = document.createElement('canvas');
+        tile.width = 128;
+        tile.height = 128;
+        const tctx = tile.getContext('2d');
+        const img = tctx.createImageData(128, 128);
+        const rng = mulberry32(44109);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = 30 + Math.floor(rng() * 34);
+          img.data[i] = v;
+          img.data[i + 1] = v;
+          img.data[i + 2] = v + 2;
+          img.data[i + 3] = 28;
+        }
+        tctx.putImageData(img, 0, 0);
+        g.fillStyle = g.createPattern(tile, 'repeat');
+        g.fillRect(0, 0, w, h);
+        return c;
+      }
+
+      function buildGlowSprite(size, stops) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const g = c.getContext('2d');
+        const half = size / 2;
+        const grad = g.createRadialGradient(half, half, 0, half, half, half);
+        for (const [offset, color] of stops) grad.addColorStop(offset, color);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      // Realistic blackbody thermal glow (deep burnt amber -> glowing orange -> incandescent white-gold)
+      const moltenBloomSprite = buildGlowSprite(96, [
+        [0.0, 'rgba(255, 250, 224, 0.92)'],
+        [0.18, 'rgba(255, 198, 72, 0.62)'],
+        [0.44, 'rgba(242, 114, 18, 0.28)'],
+        [0.74, 'rgba(186, 56, 6, 0.08)'],
+        [1.0, 'rgba(120, 28, 0, 0)']
+      ]);
+
+      // Subtle warm thermal light cast onto adjacent cold white marble
+      const marbleHeatCastSprite = buildGlowSprite(96, [
+        [0.0, 'rgba(255, 152, 34, 0.34)'],
+        [0.42, 'rgba(235, 108, 16, 0.14)'],
+        [0.78, 'rgba(190, 72, 8, 0.04)'],
+        [1.0, 'rgba(160, 50, 0, 0)']
+      ]);
+
+      const impactFlashSprite = buildGlowSprite(128, [
+        [0.0, 'rgba(255, 255, 252, 0.96)'],
+        [0.24, 'rgba(255, 246, 222, 0.58)'],
+        [0.58, 'rgba(235, 228, 214, 0.16)'],
+        [1.0, 'rgba(220, 218, 212, 0)']
+      ]);
+
+      const goldGlintSprite = buildGlowSprite(64, [
+        [0.0, 'rgba(255, 253, 238, 0.98)'],
+        [0.18, 'rgba(255, 234, 164, 0.56)'],
+        [0.5, 'rgba(222, 174, 68, 0.14)'],
+        [1.0, 'rgba(196, 144, 42, 0)']
+      ]);
+
+      // =========================================================================
+      // POLYGON & FULL-VIEWPORT IMPACT-CENTERED FRACTURE ENGINE
+      // =========================================================================
+      function polySignedArea(pts) {
+        let a = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const q = pts[(i + 1) % pts.length];
+          a += p.x * q.y - q.x * p.y;
+        }
+        return a * 0.5;
+      }
+
+      function polyCentroid(pts) {
+        let cx = 0;
+        let cy = 0;
+        let a = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const q = pts[(i + 1) % pts.length];
+          const cross = p.x * q.y - q.x * p.y;
+          a += cross;
+          cx += (p.x + q.x) * cross;
+          cy += (p.y + q.y) * cross;
+        }
+        if (Math.abs(a) < 1e-6) {
+          let sx = 0, sy = 0;
+          for (const p of pts) { sx += p.x; sy += p.y; }
+          return { x: sx / pts.length, y: sy / pts.length };
+        }
+        a *= 0.5;
+        return { x: cx / (6 * a), y: cy / (6 * a) };
+      }
+
+      function clipPolygonHalfPlane(poly, mx, my, nx, ny) {
+        const out = [];
+        const len = poly.length;
+        if (len === 0) return out;
+        let prev = poly[len - 1];
+        let prevD = (prev.x - mx) * nx + (prev.y - my) * ny;
+        for (let i = 0; i < len; i++) {
+          const cur = poly[i];
+          const curD = (cur.x - mx) * nx + (cur.y - my) * ny;
+          const prevIn = prevD <= 1e-7;
+          const curIn = curD <= 1e-7;
+          if (curIn !== prevIn) {
+            const t = prevD / (prevD - curD);
+            out.push({
+              x: prev.x + (cur.x - prev.x) * t,
+              y: prev.y + (cur.y - prev.y) * t
+            });
+          }
+          if (curIn) out.push(cur);
+          prev = cur;
+          prevD = curD;
+        }
+        return out;
+      }
+
+      function pointInPoly(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x, yi = poly[i].y;
+          const xj = poly[j].x, yj = poly[j].y;
+          if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi)) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      function splitConvexPoly(poly, ox, oy, nx, ny, minArea) {
+        const left = clipPolygonHalfPlane(poly, ox, oy, nx, ny);
+        const right = clipPolygonHalfPlane(poly, ox, oy, -nx, -ny);
+        if (left.length < 3 || right.length < 3) return null;
+        if (Math.abs(polySignedArea(left)) < minArea || Math.abs(polySignedArea(right)) < minArea) {
+          return null;
+        }
+
+        const cuts = [];
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i];
+          const b = poly[(i + 1) % poly.length];
+          const da = (a.x - ox) * nx + (a.y - oy) * ny;
+          const db = (b.x - ox) * nx + (b.y - oy) * ny;
+          if ((da < -1e-4 && db > 1e-4) || (da > 1e-4 && db < -1e-4)) {
+            const t = da / (da - db);
+            if (t > 0.1 && t < 0.9) {
+              cuts.push({
+                pt: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+                a,
+                b
+              });
+            }
+          }
+        }
+        if (cuts.length !== 2) return null;
+        return { left, right, cuts };
+      }
+
+      function insertTJunctionIntoNeighbors(cells, skipIdx, cut) {
+        const { pt, a, b } = cut;
+        const eps = 1.2;
+        for (let c = 0; c < cells.length; c++) {
+          if (c === skipIdx) continue;
+          const poly = cells[c];
+          for (let i = 0; i < poly.length; i++) {
+            const p = poly[i];
+            const q = poly[(i + 1) % poly.length];
+            const matchFwd = dist(p.x, p.y, a.x, a.y) < eps && dist(q.x, q.y, b.x, b.y) < eps;
+            const matchRev = dist(p.x, p.y, b.x, b.y) < eps && dist(q.x, q.y, a.x, a.y) < eps;
+            if (matchFwd || matchRev) {
+              poly.splice(i + 1, 0, { x: pt.x, y: pt.y });
+              break;
+            }
+          }
+        }
+      }
+
+      function generateFracture(slabW, slabH, seed) {
+        const rng = mulberry32(seed);
+        const minDim = Math.min(slabW, slabH);
+        const maxDim = Math.max(slabW, slabH);
+        const diag = Math.hypot(slabW, slabH);
+        const scaleUnit = minDim / 760;
+
+        const isOnBorder = (x, y, eps = 1.8) =>
+          x <= eps || x >= slabW - eps || y <= eps || y >= slabH - eps;
+        const isSegOnBorder = (ax, ay, bx, by, eps = 1.8) =>
+          (ax <= eps && bx <= eps) ||
+          (ax >= slabW - eps && bx >= slabW - eps) ||
+          (ay <= eps && by <= eps) ||
+          (ay >= slabH - eps && by >= slabH - eps);
+
+        // Impact center slightly off-center (natural asymmetric composition above bottom caption)
+        const impact = {
+          x: slabW * (0.43 + rng() * 0.12),
+          y: slabH * (0.41 + rng() * 0.11)
+        };
+
+        // ---------------------------------------------------------------------
+        // 1. IMPACT-CENTERED VORONOI SEEDS SCALED TO FULL VIEWPORT
+        // ---------------------------------------------------------------------
+        const sites = [];
+        const numRadials = 6;
+        const baseAngle = rng() * Math.PI * 2;
+        const radialAngles = [];
+        for (let i = 0; i < numRadials; i++) {
+          radialAngles.push(baseAngle + (i / numRadials) * Math.PI * 2 + (rng() - 0.5) * 0.32);
+        }
+
+        // Dense inner core right around impact
+        const coreCount = 7;
+        for (let i = 0; i < coreCount; i++) {
+          const ang = baseAngle + ((i + 0.5) / coreCount) * Math.PI * 2 + (rng() - 0.5) * 0.34;
+          const r = minDim * (0.032 + rng() * 0.028);
+          sites.push({ x: impact.x + Math.cos(ang) * r, y: impact.y + Math.sin(ang) * r });
+        }
+
+        // Expanding concentric rings reaching all viewport edges
+        const rings = [
+          { r: minDim * 0.125, jitterR: minDim * 0.022, count: 8, jitterA: 0.15 },
+          { r: minDim * 0.255, jitterR: minDim * 0.036, count: 9, jitterA: 0.17 },
+          { r: minDim * 0.43, jitterR: minDim * 0.055, count: 10, jitterA: 0.19 },
+          { r: maxDim * 0.54, jitterR: minDim * 0.068, count: 9, jitterA: 0.22 }
+        ];
+
+        const aspectX = slabW >= slabH ? Math.min(1.38, slabW / slabH * 0.86) : 0.92;
+        const aspectY = slabH > slabW ? Math.min(1.38, slabH / slabW * 0.86) : 0.95;
+
+        for (let ri = 0; ri < rings.length; ri++) {
+          const ring = rings[ri];
+          const phaseShift = ri % 2 === 0 ? 0.5 : 0.42;
+          for (let i = 0; i < ring.count; i++) {
+            const ang =
+              baseAngle +
+              ((i + phaseShift) / ring.count) * Math.PI * 2 +
+              (rng() - 0.5) * ring.jitterA;
+            const rad = ring.r + (rng() - 0.5) * ring.jitterR;
+            const sx = impact.x + Math.cos(ang) * rad * aspectX;
+            const sy = impact.y + Math.sin(ang) * rad * aspectY;
+            if (sx > -slabW * 0.1 && sx < slabW * 1.1 && sy > -slabH * 0.1 && sy < slabH * 1.1) {
+              sites.push({ x: sx, y: sy });
+            }
+          }
+        }
+
+        // Asymmetric close pairs for elongated splinters
+        for (let s = 0; s < 3; s++) {
+          const ang = radialAngles[(s * 2) % radialAngles.length] + (rng() - 0.5) * 0.24;
+          const r = minDim * (0.16 + rng() * 0.18);
+          const px = impact.x + Math.cos(ang) * r;
+          const py = impact.y + Math.sin(ang) * r;
+          if (px > slabW * 0.08 && px < slabW * 0.92 && py > slabH * 0.08 && py < slabH * 0.92) {
+            sites.push({ x: px, y: py });
+          }
+        }
+
+        // Exact half-plane Voronoi clipping against the full viewport rectangle
+        const slabRect = [
+          { x: 0, y: 0 },
+          { x: slabW, y: 0 },
+          { x: slabW, y: slabH },
+          { x: 0, y: slabH }
+        ];
+
+        const minCellArea = Math.max(180, slabW * slabH * 0.00028);
+        let rawCells = [];
+        for (let i = 0; i < sites.length; i++) {
+          let poly = slabRect.slice();
+          const si = sites[i];
+          for (let j = 0; j < sites.length; j++) {
+            if (i === j) continue;
+            const sj = sites[j];
+            const mx = (si.x + sj.x) * 0.5;
+            const my = (si.y + sj.y) * 0.5;
+            poly = clipPolygonHalfPlane(poly, mx, my, sj.x - si.x, sj.y - si.y);
+            if (poly.length < 3) break;
+          }
+          if (poly.length >= 3 && Math.abs(polySignedArea(poly)) > minCellArea) {
+            if (polySignedArea(poly) < 0) poly.reverse();
+            const cleaned = [];
+            for (let k = 0; k < poly.length; k++) {
+              const p = poly[k];
+              const prev = cleaned[cleaned.length - 1];
+              if (!prev || dist(p.x, p.y, prev.x, prev.y) > 1.8) {
+                cleaned.push({ x: p.x, y: p.y });
+              }
+            }
+            if (
+              cleaned.length >= 3 &&
+              dist(cleaned[0].x, cleaned[0].y, cleaned[cleaned.length - 1].x, cleaned[cleaned.length - 1].y) < 1.8
+            ) {
+              cleaned.pop();
+            }
+            if (cleaned.length >= 3) rawCells.push(cleaned);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. SECONDARY CLEAVES -> CRISP T-JUNCTIONS, TRIANGLES & SPLINTERS
+        // ---------------------------------------------------------------------
+        const splitTarget = 10;
+        let splitsDone = 0;
+        const candidateIndices = rawCells
+          .map((poly, idx) => ({ idx, area: Math.abs(polySignedArea(poly)) }))
+          .sort((a, b) => b.area - a.area);
+
+        const minSplitChildArea = slabW * slabH * 0.0012;
+        for (let k = 0; k < candidateIndices.length && splitsDone < splitTarget; k++) {
+          const ci = candidateIndices[k];
+          if (ci.area < slabW * slabH * 0.009) continue;
+          const poly = rawCells[ci.idx];
+          if (!poly) continue;
+          const c = polyCentroid(poly);
+          const toCenter = Math.atan2(c.y - impact.y, c.x - impact.x);
+
+          let cutAngle;
+          let offsetFrac = 0;
+          if (splitsDone % 3 === 0) {
+            cutAngle = toCenter + (rng() - 0.5) * 0.28;
+            offsetFrac = (rng() - 0.5) * 0.22;
+          } else if (splitsDone % 3 === 1) {
+            cutAngle = toCenter + Math.PI * 0.5 + (rng() - 0.5) * 0.3;
+            offsetFrac = (rng() - 0.5) * 0.2;
+          } else {
+            // Oblique corner cleave -> triangular & sharp splinter shards
+            cutAngle = toCenter + (rng() > 0.5 ? 0.68 : -0.68) + (rng() - 0.5) * 0.24;
+            offsetFrac = (rng() > 0.5 ? 1 : -1) * (0.28 + rng() * 0.16);
+          }
+
+          const nx = -Math.sin(cutAngle);
+          const ny = Math.cos(cutAngle);
+          const ox = c.x + nx * offsetFrac * Math.sqrt(ci.area) * 0.46;
+          const oy = c.y + ny * offsetFrac * Math.sqrt(ci.area) * 0.46;
+
+          const res = splitConvexPoly(poly, ox, oy, nx, ny, minSplitChildArea);
+          if (res) {
+            if (polySignedArea(res.left) < 0) res.left.reverse();
+            if (polySignedArea(res.right) < 0) res.right.reverse();
+            for (const cut of res.cuts) {
+              insertTJunctionIntoNeighbors(rawCells, ci.idx, cut);
+            }
+            rawCells[ci.idx] = res.left;
+            rawCells.push(res.right);
+            splitsDone++;
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. WATERTIGHT TOPOLOGICAL GRAPH + CRYSTALLINE JAGGED EDGES
+        // ---------------------------------------------------------------------
+        const nodes = [];
+        const nodeMap = new Map();
+
+        function getOrCreateNode(x, y) {
+          let sx = x;
+          let sy = y;
+          if (Math.abs(sx) < 1.4) sx = 0;
+          if (Math.abs(sx - slabW) < 1.4) sx = slabW;
+          if (Math.abs(sy) < 1.4) sy = 0;
+          if (Math.abs(sy - slabH) < 1.4) sy = slabH;
+
+          const qx = Math.round(sx / 2.0);
+          const qy = Math.round(sy / 2.0);
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+              const existingId = nodeMap.get(`${qx + dx},${qy + dy}`);
+              if (existingId !== undefined) {
+                const ex = nodes[existingId];
+                if (dist(ex.x, ex.y, sx, sy) < 3.0) return existingId;
+              }
+            }
+          }
+
+          const id = nodes.length;
+          nodes.push({
+            id,
+            x: sx,
+            y: sy,
+            isBorder: isOnBorder(sx, sy, 1.8),
+            edges: [],
+            distFromImpact: dist(sx, sy, impact.x, impact.y),
+            arriveTime: Infinity,
+            departTime: Infinity,
+            dwellDuration: 0
+          });
+          nodeMap.set(`${qx},${qy}`, id);
+          return id;
+        }
+
+        const cellNodeLoops = rawCells
+          .map((poly) => {
+            const loop = [];
+            for (const p of poly) {
+              const nid = getOrCreateNode(p.x, p.y);
+              if (loop.length === 0 || loop[loop.length - 1] !== nid) loop.push(nid);
+            }
+            if (loop.length > 1 && loop[0] === loop[loop.length - 1]) loop.pop();
+            return loop;
+          })
+          .filter((l) => l.length >= 3);
+
+        const edges = [];
+        const edgeMap = new Map();
+
+        for (let ci = 0; ci < cellNodeLoops.length; ci++) {
+          const loop = cellNodeLoops[ci];
+          for (let i = 0; i < loop.length; i++) {
+            const u = loop[i];
+            const v = loop[(i + 1) % loop.length];
+            if (u === v) continue;
+            const lo = Math.min(u, v);
+            const hi = Math.max(u, v);
+            const key = `${lo}_${hi}`;
+            let edge = edgeMap.get(key);
+
+            if (!edge) {
+              const nu = nodes[lo];
+              const nv = nodes[hi];
+              const borderEdge = isSegOnBorder(nu.x, nu.y, nv.x, nv.y, 1.8);
+              const mx = (nu.x + nv.x) * 0.5;
+              const my = (nu.y + nv.y) * 0.5;
+              const dImp = dist(mx, my, impact.x, impact.y);
+              const len = dist(nu.x, nu.y, nv.x, nv.y);
+
+              // Width tapers organically from wide near impact to slender toward outer edges
+              const dU = dist(nu.x, nu.y, impact.x, impact.y);
+              const dV = dist(nv.x, nv.y, impact.x, impact.y);
+              const fU = 1 - clamp(dU / (diag * 0.58), 0, 1);
+              const fV = 1 - clamp(dV / (diag * 0.58), 0, 1);
+              const wScale = clamp(scaleUnit, 0.72, 1.35);
+              const wU = borderEdge ? 0 : (2.1 + Math.pow(fU, 1.35) * 4.6) * wScale;
+              const wV = borderEdge ? 0 : (2.1 + Math.pow(fV, 1.35) * 4.6) * wScale;
+
+              edge = {
+                id: edges.length,
+                u: lo,
+                v: hi,
+                isBorder: borderEdge,
+                isHairline: false,
+                cells: [],
+                length: len,
+                widthAtU: wU,
+                widthAtV: wV,
+                avgWidth: (wU + wV) * 0.5,
+                pts: [],
+                cumLen: [],
+                widthNoise: [],
+                distFromImpact: dImp,
+                shatterDelay: clamp((dImp / (diag * 0.62)) * 0.115, 0, 0.125),
+                tStartU: Infinity,
+                tStartV: Infinity,
+                flowDuration: 1,
+                tFinish: Infinity,
+                flowSeed: rng() * 100
+              };
+
+              // Sharp angular crystalline stone fracture subdivision (NEVER smooth curves)
+              if (borderEdge || len < 18) {
+                edge.pts = [
+                  { x: nu.x, y: nu.y },
+                  { x: nv.x, y: nv.y }
+                ];
+              } else {
+                const styleRoll = rng();
+                const isZigzag = styleRoll < 0.28;
+                const isLongStraight = styleRoll > 0.68;
+                const segCount = isLongStraight
+                  ? Math.min(4, Math.max(2, Math.floor(len / (54 * wScale))))
+                  : clamp(Math.floor(len / ((isZigzag ? 22 : 30) * wScale)), 2, 8);
+
+                const dx = (nv.x - nu.x) / len;
+                const dy = (nv.y - nu.y) / len;
+                const px = -dy;
+                const py = dx;
+                const maxAmp = isLongStraight
+                  ? Math.min(len * 0.022, 3.2 * wScale)
+                  : isZigzag
+                    ? Math.min(len * 0.068, 7.6 * wScale)
+                    : Math.min(len * 0.046, 5.2 * wScale);
+
+                edge.pts = [{ x: nu.x, y: nu.y }];
+                let sign = rng() > 0.5 ? 1 : -1;
+                for (let s = 1; s < segCount; s++) {
+                  const frac = (s + (rng() - 0.5) * 0.26) / segCount;
+                  const env = Math.sin(frac * Math.PI);
+                  if (isZigzag) sign = -sign;
+                  else if (rng() < 0.55) sign = -sign;
+                  const mag = (0.35 + rng() * 0.65) * maxAmp * env * sign;
+                  edge.pts.push({
+                    x: nu.x + dx * len * frac + px * mag,
+                    y: nu.y + dy * len * frac + py * mag
+                  });
+                }
+                edge.pts.push({ x: nv.x, y: nv.y });
+              }
+
+              // Precompute cumulative lengths and organic micro-width variation
+              let acc = 0;
+              edge.cumLen = [0];
+              edge.widthNoise = [0.92 + rng() * 0.22];
+              for (let p = 1; p < edge.pts.length; p++) {
+                acc += dist(edge.pts[p - 1].x, edge.pts[p - 1].y, edge.pts[p].x, edge.pts[p].y);
+                edge.cumLen.push(acc);
+                edge.widthNoise.push(0.84 + rng() * 0.34);
+              }
+              edge.length = Math.max(acc, 0.001);
+
+              edges.push(edge);
+              edgeMap.set(key, edge);
+
+              if (!borderEdge) {
+                nodes[lo].edges.push(edge.id);
+                nodes[hi].edges.push(edge.id);
+              }
+            }
+            if (!edge.cells.includes(ci)) edge.cells.push(ci);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. BUILD FINAL JAGGED SHARDS + TINY MISSING SPLINTERS
+        // ---------------------------------------------------------------------
+        const shards = [];
+        for (let ci = 0; ci < cellNodeLoops.length; ci++) {
+          const loop = cellNodeLoops[ci];
+          const jaggedPoly = [];
+          let touchesBorder = false;
+
+          for (let i = 0; i < loop.length; i++) {
+            const u = loop[i];
+            const v = loop[(i + 1) % loop.length];
+            const lo = Math.min(u, v);
+            const hi = Math.max(u, v);
+            const edge = edgeMap.get(`${lo}_${hi}`);
+            if (!edge) continue;
+            if (edge.isBorder) touchesBorder = true;
+
+            const pts = u === edge.u ? edge.pts : [...edge.pts].reverse();
+            for (let p = 0; p < pts.length - 1; p++) jaggedPoly.push(pts[p]);
+          }
+
+          if (jaggedPoly.length < 3) continue;
+          const area = Math.abs(polySignedArea(jaggedPoly));
+          const centroid = polyCentroid(jaggedPoly);
+          const dImp = dist(centroid.x, centroid.y, impact.x, impact.y);
+          const radAngle = Math.atan2(centroid.y - impact.y, centroid.x - impact.x);
+
+          // Subtle physical outward jolt on impact (2D plane shift + micro-angle)
+          const proximity = 1 - clamp(dImp / (diag * 0.62), 0, 1);
+          const wScale = clamp(scaleUnit, 0.72, 1.35);
+          const joltMag = (2.8 + proximity * 5.8 + rng() * 1.9) * wScale;
+          const joltAngle = radAngle + (rng() - 0.5) * 0.32;
+          const rotDir = rng() > 0.5 ? 1 : -1;
+          const restRot = rotDir * (0.005 + proximity * 0.022 + rng() * 0.009);
+
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const p of jaggedPoly) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+          }
+
+          shards.push({
+            id: ci,
+            poly: jaggedPoly,
+            area,
+            centroid,
+            touchesBorder,
+            distFromImpact: dImp,
+            minX, minY, maxX, maxY,
+            restDx: Math.cos(joltAngle) * joltMag,
+            restDy: Math.sin(joltAngle) * joltMag,
+            restRot,
+            // Subtle micro-tilt luminance cue (gives real 3D tactile presence on a 2D plane!)
+            tiltShade: (rng() - 0.5) * 0.075,
+            isMissing: false,
+            missingFillStart: Infinity,
+            missingFillDur: 1.0,
+            missingFillOrigin: { x: centroid.x, y: centroid.y },
+            dx: 0,
+            dy: 0,
+            rot: 0
+          });
+        }
+
+        // Select 2–3 tiny well-spaced interior splinters near impact as missing chips
+        const maxMissingArea = slabW * slabH * 0.0042;
+        const smallInterior = shards
+          .filter((s) => !s.touchesBorder && s.area < maxMissingArea)
+          .sort((a, b) => a.area - b.area);
+
+        const missingShards = [];
+        for (const cand of smallInterior) {
+          if (missingShards.length >= 3) break;
+          const tooClose = missingShards.some(
+            (m) => dist(m.centroid.x, m.centroid.y, cand.centroid.x, cand.centroid.y) < minDim * 0.06
+          );
+          if (!tooClose) {
+            cand.isMissing = true;
+            missingShards.push(cand);
+          }
+        }
+        if (missingShards.length < 2) {
+          for (const cand of smallInterior) {
+            if (missingShards.length >= 2) break;
+            if (!cand.isMissing) {
+              cand.isMissing = true;
+              missingShards.push(cand);
+            }
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. FINE HAIRLINE FISSURES (taper to razor-sharp tips inside shards)
+        // ---------------------------------------------------------------------
+        const hairlineCandidates = shards.filter((s) => !s.isMissing && s.area > slabW * slabH * 0.012);
+        let hairlinesAdded = 0;
+        const wScale = clamp(scaleUnit, 0.72, 1.35);
+
+        for (const shard of hairlineCandidates) {
+          if (hairlinesAdded >= 16) break;
+          if (rng() > 0.72) continue;
+
+          const loop = cellNodeLoops[shard.id];
+          if (!loop) continue;
+          const validNodes = loop.filter((nid) => !nodes[nid].isBorder && nodes[nid].edges.length >= 2);
+          if (validNodes.length === 0) continue;
+
+          const startId = validNodes[Math.floor(rng() * validNodes.length)];
+          const startNode = nodes[startId];
+
+          const baseDir = Math.atan2(shard.centroid.y - startNode.y, shard.centroid.x - startNode.x);
+          const segs = 2 + Math.floor(rng() * 3);
+          const totalLen = Math.min(Math.sqrt(shard.area) * (0.28 + rng() * 0.24), minDim * 0.14);
+          const stepLen = totalLen / segs;
+
+          const pts = [{ x: startNode.x, y: startNode.y }];
+          let curX = startNode.x;
+          let curY = startNode.y;
+          let curAng = baseDir + (rng() - 0.5) * 0.34;
+          let valid = true;
+
+          for (let s = 0; s < segs; s++) {
+            curAng += (rng() - 0.5) * 0.42;
+            const nx = curX + Math.cos(curAng) * stepLen;
+            const ny = curY + Math.sin(curAng) * stepLen;
+            if (!pointInPoly(nx, ny, shard.poly)) {
+              if (s === 0) valid = false;
+              break;
+            }
+            pts.push({ x: nx, y: ny });
+            curX = nx;
+            curY = ny;
+          }
+          if (!valid || pts.length < 2) continue;
+
+          const tipNodeId = nodes.length;
+          nodes.push({
+            id: tipNodeId,
+            x: curX,
+            y: curY,
+            isBorder: false,
+            edges: [],
+            distFromImpact: dist(curX, curY, impact.x, impact.y),
+            arriveTime: Infinity,
+            departTime: Infinity,
+            dwellDuration: 0
+          });
+
+          let acc = 0;
+          const cumLen = [0];
+          const widthNoise = [1.0];
+          for (let p = 1; p < pts.length; p++) {
+            acc += dist(pts[p - 1].x, pts[p - 1].y, pts[p].x, pts[p].y);
+            cumLen.push(acc);
+            widthNoise.push(0.9 + rng() * 0.2);
+          }
+
+          const hEdge = {
+            id: edges.length,
+            u: startId,
+            v: tipNodeId,
+            isBorder: false,
+            isHairline: true,
+            ownerShardId: shard.id,
+            cells: [shard.id],
+            length: Math.max(acc, 0.001),
+            widthAtU: (1.7 + rng() * 0.55) * wScale,
+            widthAtV: 0.25 * wScale,
+            avgWidth: 0.95 * wScale,
+            pts,
+            cumLen,
+            widthNoise,
+            distFromImpact: dist(startNode.x, startNode.y, impact.x, impact.y),
+            shatterDelay: clamp((dist(startNode.x, startNode.y, impact.x, impact.y) / (diag * 0.62)) * 0.115 + 0.015, 0, 0.135),
+            tStartU: Infinity,
+            tStartV: Infinity,
+            flowDuration: 1,
+            tFinish: Infinity,
+            flowSeed: rng() * 100
+          };
+
+          edges.push(hEdge);
+          nodes[startId].edges.push(hEdge.id);
+          nodes[tipNodeId].edges.push(hEdge.id);
+          hairlinesAdded++;
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. VISCOUS FLUID FLOW GRAPH PROPAGATION (STRICTLY FROM OUTER EDGES IN)
+        //    - Accelerates down wide cracks, creeps slowly in hairline fissures
+        //    - Pools organically at junctions (surface tension dwell) before spilling
+        // ---------------------------------------------------------------------
+        const crackEdges = edges.filter((e) => !e.isBorder);
+
+        for (const e of crackEdges) {
+          // Poiseuille-inspired viscous flow speed: strongly width-dependent
+          const speed = e.isHairline
+            ? 28 * Math.pow(e.avgWidth, 1.05)
+            : 46 * Math.pow(e.avgWidth, 0.86);
+          e.rawFlowDur = e.length / Math.max(speed, 9);
+        }
+
+        const borderSources = nodes.filter((n) => n.isBorder && n.edges.length > 0);
+        const queue = [];
+
+        for (const bn of borderSources) {
+          // Natural staggered entry around viewport edges as liquid gold pours in
+          const perimPhase = (Math.atan2(bn.y - slabH * 0.5, bn.x - slabW * 0.5) + Math.PI) / (Math.PI * 2);
+          const stagger = perimPhase * 0.42 + rng() * 0.34;
+          bn.arriveTime = stagger;
+          bn.dwellDuration = 0.24; // Initial meniscus swell at outer border lip
+          bn.departTime = bn.arriveTime + bn.dwellDuration;
+          queue.push(bn.id);
+        }
+
+        const visited = new Set();
+        while (queue.length > 0) {
+          queue.sort((a, b) => nodes[a].departTime - nodes[b].departTime);
+          const uId = queue.shift();
+          if (visited.has(uId)) continue;
+          visited.add(uId);
+
+          const uNode = nodes[uId];
+          for (const eid of uNode.edges) {
+            const e = edges[eid];
+            const vId = e.u === uId ? e.v : e.u;
+            const arriveV = uNode.departTime + e.rawFlowDur;
+            const vNode = nodes[vId];
+
+            if (arriveV < vNode.arriveTime) {
+              vNode.arriveTime = arriveV;
+              const deg = vNode.edges.length;
+              // Surface-tension pooling pause at junctions before spilling into branches
+              vNode.dwellDuration = deg >= 3 ? 0.22 + Math.min(deg - 2, 3) * 0.13 : 0.05;
+              vNode.departTime = vNode.arriveTime + vNode.dwellDuration;
+              queue.push(vId);
+            }
+          }
+        }
+
+        let maxRawFinish = 0.001;
+        for (const e of crackEdges) {
+          const tU = nodes[e.u].departTime;
+          const tV = nodes[e.v].departTime;
+          e.rawStartU = tU;
+          e.rawStartV = tV;
+
+          let finishTime;
+          if (!isFinite(tU) && !isFinite(tV)) {
+            finishTime = 0;
+          } else if (e.isHairline || !isFinite(tV)) {
+            finishTime = tU + e.rawFlowDur;
+          } else if (!isFinite(tU)) {
+            finishTime = tV + e.rawFlowDur;
+          } else {
+            const tMeet = (tU + tV + e.rawFlowDur) * 0.5;
+            finishTime = Math.min(tU + e.rawFlowDur, tV + e.rawFlowDur, Math.max(tU, tV, tMeet));
+          }
+          e.rawFinish = finishTime;
+          if (finishTime > maxRawFinish) maxRawFinish = finishTime;
+        }
+
+        const goldSpan = TIMELINE.GOLD_END - TIMELINE.GOLD_START;
+        const scaleT = (goldSpan - 0.35) / maxRawFinish;
+
+        for (const n of nodes) {
+          if (isFinite(n.arriveTime)) {
+            n.arriveTime = TIMELINE.GOLD_START + n.arriveTime * scaleT;
+            n.dwellDuration = n.dwellDuration * scaleT;
+            n.departTime = TIMELINE.GOLD_START + n.departTime * scaleT;
+          }
+        }
+
+        for (const e of crackEdges) {
+          e.tStartU = isFinite(e.rawStartU) ? TIMELINE.GOLD_START + e.rawStartU * scaleT : Infinity;
+          e.tStartV = isFinite(e.rawStartV) ? TIMELINE.GOLD_START + e.rawStartV * scaleT : Infinity;
+          e.flowDuration = Math.max(0.09, e.rawFlowDur * scaleT);
+          e.tFinish = TIMELINE.GOLD_START + e.rawFinish * scaleT;
+        }
+
+        // Flood missing splinter cavities radially when bordering cracks deliver gold
+        for (const ms of missingShards) {
+          let earliest = Infinity;
+          let entryNode = null;
+          for (const e of crackEdges) {
+            if (e.cells.includes(ms.id)) {
+              const nu = nodes[e.u];
+              const nv = nodes[e.v];
+              if (nu.arriveTime < earliest) { earliest = nu.arriveTime; entryNode = nu; }
+              if (nv.arriveTime < earliest) { earliest = nv.arriveTime; entryNode = nv; }
+            }
+          }
+          ms.missingFillStart = isFinite(earliest) ? earliest + 0.14 : TIMELINE.GOLD_END - 1.5;
+          ms.missingFillDur = Math.min(1.45, Math.max(0.6, TIMELINE.GOLD_END - ms.missingFillStart));
+          if (entryNode) ms.missingFillOrigin = { x: entryNode.x, y: entryNode.y };
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. SURFACE MICRO-CHIPS & FINE MARBLE DUST (pure 2D top-down skitter)
+        // ---------------------------------------------------------------------
+        const particles = [];
+
+        // Tiny sharp marble chips bursting from impact & cracks, skittering across the flat surface
+        const chipCount = 64;
+        for (let i = 0; i < chipCount; i++) {
+          let sx, sy;
+          if (i < 28) {
+            const a = rng() * Math.PI * 2;
+            const r = rng() * minDim * 0.04;
+            sx = impact.x + Math.cos(a) * r;
+            sy = impact.y + Math.sin(a) * r;
+          } else {
+            const e = crackEdges[Math.floor(rng() * crackEdges.length)];
+            const pt = e.pts[Math.floor(rng() * e.pts.length)];
+            sx = pt.x;
+            sy = pt.y;
+          }
+
+          const outAng = Math.atan2(sy - impact.y, sx - impact.x) + (rng() - 0.5) * 0.9;
+          const spd = ((i < 28 ? 140 : 75) + rng() * 240) * wScale;
+          const sz = (1.6 + rng() * 3.8) * wScale;
+          const verts = 3 + Math.floor(rng() * 3);
+          const chipPoly = [];
+          for (let v = 0; v < verts; v++) {
+            const va = (v / verts) * Math.PI * 2 + (rng() - 0.5) * 0.65;
+            const vr = sz * (0.45 + rng() * 0.62);
+            chipPoly.push({ x: Math.cos(va) * vr, y: Math.sin(va) * vr });
+          }
+
+          particles.push({
+            kind: 'chip',
+            poly: chipPoly,
+            x: sx,
+            y: sy,
+            vx: Math.cos(outAng) * spd,
+            vy: Math.sin(outAng) * spd,
+            // Brief hop arc (for shadow distance & tiny scale pop, pure overhead lighting!)
+            hop: 0,
+            vhop: (48 + rng() * 95) * wScale,
+            rot: rng() * Math.PI * 2,
+            vrot: (rng() > 0.5 ? 1 : -1) * (5 + rng() * 14),
+            bounces: 0,
+            settled: false,
+            shade: 224 + Math.floor(rng() * 24)
+          });
+        }
+
+        // Fine marble powder dust dispersing from the fracture shock
+        const dustCount = 72;
+        for (let i = 0; i < dustCount; i++) {
+          const e = crackEdges[Math.floor(rng() * crackEdges.length)];
+          const pt = e.pts[Math.floor(rng() * e.pts.length)];
+          const sx = i < 34 ? impact.x + (rng() - 0.5) * 32 * wScale : pt.x;
+          const sy = i < 34 ? impact.y + (rng() - 0.5) * 32 * wScale : pt.y;
+          const outAng = Math.atan2(sy - impact.y, sx - impact.x) + (rng() - 0.5) * 1.4;
+          const spd = (35 + rng() * 165) * wScale;
+
+          particles.push({
+            kind: 'dust',
+            x: sx,
+            y: sy,
+            vx: Math.cos(outAng) * spd,
+            vy: Math.sin(outAng) * spd,
+            hop: 0,
+            vhop: 22 + rng() * 48,
+            radius: (0.7 + rng() * 1.6) * wScale,
+            alpha: 0.22 + rng() * 0.36,
+            settled: false
+          });
+        }
+
+        // Subtle metallic specular glint anchors for post-solidification shimmer
+        const glints = [];
+        for (let i = 0; i < 30; i++) {
+          const e = crackEdges[Math.floor(rng() * crackEdges.length)];
+          const pIdx = Math.floor(rng() * e.pts.length);
+          glints.push({
+            edge: e,
+            ptIndex: pIdx,
+            phase: rng() * Math.PI * 2,
+            speed: 0.55 + rng() * 0.7,
+            size: (9 + rng() * 13) * wScale
+          });
+        }
+
+        return {
+          slabW,
+          slabH,
+          diag,
+          wScale,
+          impact,
+          nodes,
+          edges,
+          crackEdges,
+          borderSources,
+          shards,
+          missingShards,
+          particles,
+          glints
+        };
+      }
+
+      // =========================================================================
+      // COORDINATE & POLYLINE HELPERS
+      // =========================================================================
+      function transformByShard(shard, px, py) {
+        const cx = shard.centroid.x;
+        const cy = shard.centroid.y;
+        const lx = px - cx;
+        const ly = py - cy;
+        const cr = Math.cos(shard.rot);
+        const sr = Math.sin(shard.rot);
+        return {
+          x: cx + lx * cr - ly * sr + shard.dx,
+          y: cy + lx * sr + ly * cr + shard.dy
+        };
+      }
+
+      function getEdgePointWorld(edge, pt, shards) {
+        if (edge.isHairline) {
+          return transformByShard(shards[edge.ownerShardId], pt.x, pt.y);
+        }
+        let sx = 0, sy = 0, count = 0;
+        for (const cid of edge.cells) {
+          const sh = shards[cid];
+          if (!sh || sh.isMissing) continue;
+          const tp = transformByShard(sh, pt.x, pt.y);
+          sx += tp.x;
+          sy += tp.y;
+          count++;
+        }
+        if (count === 0) return pt;
+        return { x: sx / count, y: sy / count };
+      }
+
+      function samplePolyline(pts, cumLen, totalLen, f) {
+        const target = clamp(f, 0, 1) * totalLen;
+        for (let i = 1; i < cumLen.length; i++) {
+          if (cumLen[i] >= target || i === cumLen.length - 1) {
+            const segLen = Math.max(cumLen[i] - cumLen[i - 1], 1e-6);
+            const t = clamp((target - cumLen[i - 1]) / segLen, 0, 1);
+            const dx = pts[i].x - pts[i - 1].x;
+            const dy = pts[i].y - pts[i - 1].y;
+            const sl = Math.hypot(dx, dy) || 1;
+            return {
+              x: lerp(pts[i - 1].x, pts[i].x, t),
+              y: lerp(pts[i - 1].y, pts[i].y, t),
+              tx: dx / sl,
+              ty: dy / sl
+            };
+          }
+        }
+        const n = pts.length;
+        const dx = pts[n - 1].x - pts[n - 2].x;
+        const dy = pts[n - 1].y - pts[n - 2].y;
+        const sl = Math.hypot(dx, dy) || 1;
+        return { x: pts[n - 1].x, y: pts[n - 1].y, tx: dx / sl, ty: dy / sl };
+      }
+
+      function slicePolyline(worldPts, cumLen, totalLen, f0, f1) {
+        const a = clamp(f0, 0, 1);
+        const b = clamp(f1, 0, 1);
+        if (b <= a + 1e-4) return null;
+        const d0 = a * totalLen;
+        const d1 = b * totalLen;
+        const out = [];
+        const startS = samplePolyline(worldPts, cumLen, totalLen, a);
+        out.push({ x: startS.x, y: startS.y });
+        for (let i = 1; i < worldPts.length - 1; i++) {
+          if (cumLen[i] > d0 + 1e-4 && cumLen[i] < d1 - 1e-4) {
+            out.push(worldPts[i]);
+          }
+        }
+        const endS = samplePolyline(worldPts, cumLen, totalLen, b);
+        out.push({ x: endS.x, y: endS.y });
+        return out;
+      }
+
+      // Viscous easing curve: slight organic capillary surge out of junctions & gentle slowing at narrow tips
+      function viscousEase(rawFrac, flowSeed) {
+        const c = clamp(rawFrac, 0, 1);
+        const ripple = Math.sin(c * Math.PI * 3.0 + flowSeed) * 0.022 * Math.sin(c * Math.PI);
+        // Gentle surface-tension acceleration then steady viscous drag
+        const curved = Math.pow(c, 0.92) * 0.72 + (c * c * (3 - 2 * c)) * 0.28;
+        return clamp(curved + ripple, 0, 1);
+      }
+
+      function tracePolyline(ctx, pts, offX = 0, offY = 0) {
+        if (!pts || pts.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x + offX, pts[0].y + offY);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x + offX, pts[i].y + offY);
+      }
+
+      // =========================================================================
+      // STATE & SCENE LIFECYCLE
+      // =========================================================================
+      let vw = 1280;
+      let vh = 800;
+      let dpr = 1;
+      let marbleCanvas = null;
+      let substrateCanvas = null;
+      let fracture = null;
+      let sceneSeed = 5173;
+
+      let animTime = 0;
+      let lastFrameMs = 0;
+      let simParticleTime = 0;
+      let captionShown = false;
+      let heatMotes = [];
+      let reducedReplayMode = false;
+      let reducedReplayTime = 0;
+
+      function initScene(newSeed, preserveTime = false) {
+        sceneSeed = newSeed;
+        marbleCanvas = buildMarbleTexture(vw, vh, dpr, sceneSeed);
+        substrateCanvas = buildCreviceSubstrate(canvas.width, canvas.height);
+        fracture = generateFracture(vw, vh, sceneSeed);
+        heatMotes = [];
+
+        if (!preserveTime) {
+          captionShown = false;
+          simParticleTime = 0;
+          replayBtn.classList.remove('ready');
+
+          if (prefersReducedMotion && !reducedReplayMode) {
+            animTime = TIMELINE.TOTAL + 0.5;
+            captionEl.classList.add('visible');
+            captionScrimEl.classList.add('visible');
+            captionShown = true;
+            replayBtn.classList.add('ready');
+            stepDebrisPhysics(2.2);
+          } else {
+            animTime = 0;
+            captionEl.classList.remove('visible');
+            captionScrimEl.classList.remove('visible');
+          }
+        } else if (animTime >= TIMELINE.IMPACT) {
+          stepDebrisPhysics(Math.min(2.2, animTime - TIMELINE.IMPACT));
+          simParticleTime = animTime - TIMELINE.IMPACT;
+        }
+      }
+
+      let resizeTimer = null;
+      let hasResizedOnce = false;
+      function handleResize(initial = false) {
+        const nextW = window.innerWidth || canvas.clientWidth;
+        const nextH = window.innerHeight || canvas.clientHeight;
+        if (!initial && nextW === vw && nextH === vh) return;
+        vw = nextW;
+        vh = nextH;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+        if (initial || !hasResizedOnce) {
+          if (!initial) hasResizedOnce = true;
+          initScene(sceneSeed, !initial);
+        } else {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            initScene(sceneSeed, true);
+          }, 100);
+        }
+      }
+
+      // =========================================================================
+      // SURFACE DEBRIS & THERMAL MOTES PHYSICS (2D TOP-DOWN PLANE)
+      // =========================================================================
+      function stepDebrisPhysics(dt) {
+        if (!fracture || dt <= 0) return;
+        const grav = 460;
+        for (const p of fracture.particles) {
+          if (p.settled) continue;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vhop -= grav * dt;
+          p.hop += p.vhop * dt;
+          if (p.rot !== undefined) p.rot += p.vrot * dt;
+
+          if (p.hop <= 0) {
+            p.hop = 0;
+            if (p.kind === 'dust') {
+              p.vx *= 0.42;
+              p.vy *= 0.42;
+              p.vhop = 0;
+              if (Math.hypot(p.vx, p.vy) < 4) p.settled = true;
+            } else {
+              p.bounces++;
+              p.vhop = -p.vhop * 0.34;
+              p.vx *= 0.58;
+              p.vy *= 0.58;
+              p.vrot *= 0.52;
+              if (p.bounces >= 3 || (Math.abs(p.vhop) < 15 && Math.hypot(p.vx, p.vy) < 10)) {
+                p.vx = 0;
+                p.vy = 0;
+                p.vhop = 0;
+                p.vrot = 0;
+                p.settled = true;
+              }
+            }
+          }
+        }
+      }
+
+      function updateHeatMotes(dt, activeFronts) {
+        if (activeFronts.length > 0 && heatMotes.length < 28 && Math.random() < dt * 14) {
+          const src = activeFronts[Math.floor(Math.random() * activeFronts.length)];
+          heatMotes.push({
+            x: src.x + (Math.random() - 0.5) * 4,
+            y: src.y + (Math.random() - 0.5) * 4,
+            vx: (Math.random() - 0.5) * 18,
+            vy: (Math.random() - 0.5) * 18,
+            life: 0,
+            maxLife: 0.38 + Math.random() * 0.5,
+            size: 0.7 + Math.random() * 1.25
+          });
+        }
+        for (let i = heatMotes.length - 1; i >= 0; i--) {
+          const m = heatMotes[i];
+          m.life += dt;
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.vx *= 0.94;
+          m.vy *= 0.94;
+          if (m.life >= m.maxLife) heatMotes.splice(i, 1);
+        }
+      }
+
+      // =========================================================================
+      // SHARD 2D-PLANE KINEMATICS (NO Z-AXIS EXTRUSION)
+      // =========================================================================
+      function updateShardTransforms(t) {
+        const unify = smoothstep(TIMELINE.UNIFY_START, TIMELINE.UNIFY_END, t);
+        const unifyEase = easeInOutQuint(unify);
+
+        let joltEnv = 0;
+        if (t >= TIMELINE.IMPACT) {
+          const dt = t - TIMELINE.IMPACT;
+          const rise = 1 - Math.exp(-dt * 15.0);
+          const settleBounce = Math.sin(dt * 18.5) * Math.exp(-dt * 7.8) * 0.11;
+          joltEnv = clamp(rise + settleBounce, 0, 1.08) * (1 - unifyEase);
+        }
+
+        for (const s of fracture.shards) {
+          if (s.isMissing) continue;
+          s.dx = s.restDx * joltEnv;
+          s.dy = s.restDy * joltEnv;
+          s.rot = s.restRot * joltEnv;
+          s.joltEnv = joltEnv;
+        }
+      }
+
+      // =========================================================================
+      // PHOTOREALISTIC 2D-PLANE 3D-RELIEF SHARD RENDERER
+      // =========================================================================
+      function drawShards(t, shatterReveal) {
+        const activeShards = fracture.shards.filter((s) => !s.isMissing);
+        const isSegOnBorder = (ax, ay, bx, by) =>
+          (ax <= 1.8 && bx <= 1.8) ||
+          (ax >= fracture.slabW - 1.8 && bx >= fracture.slabW - 1.8) ||
+          (ay <= 1.8 && by <= 1.8) ||
+          (ay >= fracture.slabH - 1.8 && by >= fracture.slabH - 1.8);
+
+        // PASS 1: Subtle directional contact shadows cast into open crevices (pure 2D plane relief!)
+        if (shatterReveal > 0.01) {
+          ctx.save();
+          ctx.fillStyle = `rgba(6, 7, 10, ${(0.56 * shatterReveal).toFixed(3)})`;
+          for (const s of activeShards) {
+            ctx.save();
+            ctx.translate(s.centroid.x + s.dx + 2.4, s.centroid.y + s.dy + 3.0);
+            ctx.rotate(s.rot);
+            ctx.translate(-s.centroid.x, -s.centroid.y);
+            ctx.beginPath();
+            const poly = s.poly;
+            ctx.moveTo(poly[0].x, poly[0].y);
+            for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        // PASS 2: High-res clipped honed marble faces + micro-tilt raking light + 3D stone bevel edges
+        for (const s of activeShards) {
+          ctx.save();
+          ctx.translate(s.centroid.x + s.dx, s.centroid.y + s.dy);
+          ctx.rotate(s.rot);
+          ctx.translate(-s.centroid.x, -s.centroid.y);
+
+          const poly = s.poly;
+          const n = poly.length;
+
+          // Clipped honed marble face (blit only the shard's bounding box for blazing 60fps!)
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(poly[0].x, poly[0].y);
+          for (let i = 1; i < n; i++) ctx.lineTo(poly[i].x, poly[i].y);
+          ctx.closePath();
+          ctx.clip();
+
+          const pad = 2;
+          const bx = clamp(Math.floor(s.minX - pad), 0, fracture.slabW);
+          const by = clamp(Math.floor(s.minY - pad), 0, fracture.slabH);
+          const bx2 = clamp(Math.ceil(s.maxX + pad), 0, fracture.slabW);
+          const by2 = clamp(Math.ceil(s.maxY + pad), 0, fracture.slabH);
+          const bw = Math.max(1, bx2 - bx);
+          const bh = Math.max(1, by2 - by);
+
+          ctx.drawImage(
+            marbleCanvas,
+            bx * dpr, by * dpr, bw * dpr, bh * dpr,
+            bx, by, bw, bh
+          );
+
+          // Micro-tilt overhead light reflection (subtle physical 3D relief when shards shift!)
+          const tiltAmt = s.tiltShade * (s.joltEnv || 0);
+          if (Math.abs(tiltAmt) > 0.003) {
+            ctx.fillStyle =
+              tiltAmt > 0
+                ? `rgba(255, 254, 248, ${tiltAmt.toFixed(3)})`
+                : `rgba(20, 24, 30, ${Math.abs(tiltAmt).toFixed(3)})`;
+            ctx.fillRect(bx, by, bw, bh);
+          }
+
+          // Subtle inner stone ambient-occlusion lip along fracture edges (gives razor-sharp thickness illusion)
+          if (shatterReveal > 0.01) {
+            ctx.strokeStyle = `rgba(38, 42, 48, ${(0.24 * shatterReveal).toFixed(3)})`;
+            ctx.lineWidth = 3.2;
+            ctx.lineJoin = 'miter';
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Crisp directional fractured-marble bevel highlights (pure top-down 3D stone edge relief!)
+          if (shatterReveal > 0.01) {
+            ctx.lineCap = 'square';
+            for (let i = 0; i < n; i++) {
+              const a = poly[i];
+              const b = poly[(i + 1) % n];
+              if (isSegOnBorder(a.x, a.y, b.x, b.y)) continue;
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const len = Math.hypot(dx, dy);
+              if (len < 1.0) continue;
+              const nx = dy / len;
+              const ny = -dx / len;
+              const ndl = nx * LIGHT_X + ny * LIGHT_Y;
+
+              // Inset bevel slightly onto the marble rim so light catches the raw fractured stone lip
+              const ix = -nx * 0.85;
+              const iy = -ny * 0.85;
+              ctx.beginPath();
+              ctx.moveTo(a.x + ix, a.y + iy);
+              ctx.lineTo(b.x + ix, b.y + iy);
+
+              if (ndl > 0.05) {
+                // Lit raw crystalline marble rim catching overhead studio light
+                ctx.strokeStyle = `rgba(255, 255, 252, ${(clamp(ndl * 0.95, 0.22, 0.9) * shatterReveal).toFixed(3)})`;
+                ctx.lineWidth = 1.65;
+              } else {
+                // Shadowed opposing chamfer rim
+                ctx.strokeStyle = `rgba(26, 29, 35, ${(clamp(-ndl * 0.65 + 0.2, 0.18, 0.72) * shatterReveal).toFixed(3)})`;
+                ctx.lineWidth = 1.35;
+              }
+              ctx.stroke();
+            }
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // Crisp recessed dark crevices & fine hairline fractures
+      function drawCrackLines(t) {
+        if (t < TIMELINE.IMPACT) return;
+        const dtImpact = t - TIMELINE.IMPACT;
+        const unify = smoothstep(TIMELINE.UNIFY_START, TIMELINE.UNIFY_END, t);
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'miter';
+
+        for (const e of fracture.crackEdges) {
+          if (dtImpact < e.shatterDelay) continue;
+          const reveal = clamp((dtImpact - e.shatterDelay) / 0.022, 0, 1);
+          const worldPts = e.pts.map((p) => getEdgePointWorld(e, p, fracture.shards));
+
+          if (e.isHairline) {
+            for (let i = 0; i < worldPts.length - 1; i++) {
+              const f0 = i / (worldPts.length - 1);
+              const w = lerp(e.widthAtU, e.widthAtV, f0) * reveal;
+              // Crisp micro-bevel highlight on top-left side of hairline
+              ctx.beginPath();
+              ctx.moveTo(worldPts[i].x - 0.7, worldPts[i].y - 0.7);
+              ctx.lineTo(worldPts[i + 1].x - 0.7, worldPts[i + 1].y - 0.7);
+              ctx.strokeStyle = `rgba(255, 255, 252, ${(0.58 * reveal).toFixed(3)})`;
+              ctx.lineWidth = Math.max(0.5, w * 0.9);
+              ctx.stroke();
+
+              // Recessed dark hairline core
+              ctx.beginPath();
+              ctx.moveTo(worldPts[i].x, worldPts[i].y);
+              ctx.lineTo(worldPts[i + 1].x, worldPts[i + 1].y);
+              ctx.strokeStyle = `rgba(18, 20, 24, ${(0.88 * reveal).toFixed(3)})`;
+              ctx.lineWidth = Math.max(0.45, w);
+              ctx.stroke();
+            }
+          } else {
+            const w = e.avgWidth * lerp(0.88, 0.62, unify) * reveal;
+            tracePolyline(ctx, worldPts);
+            ctx.strokeStyle = `rgba(12, 14, 18, ${(0.92 * reveal).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.2, w);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // REALISTIC LIQUID GOLD FLUID FLOW -> BURNISHED 24K METALLIC GOLD
+      // =========================================================================
+      function drawMissingCavityGold(t, coolProgress, sweepActive, sweepPos) {
+        for (const ms of fracture.missingShards) {
+          const fillFrac = clamp((t - ms.missingFillStart) / ms.missingFillDur, 0, 1);
+          if (fillFrac <= 0.001) continue;
+
+          ctx.save();
+          ctx.beginPath();
+          const poly = ms.poly;
+          ctx.moveTo(poly[0].x, poly[0].y);
+          for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y);
+          ctx.closePath();
+          ctx.clip();
+
+          // Viscous radial flood from the feeding crack junction
+          const maxR = Math.max(ms.maxX - ms.minX, ms.maxY - ms.minY) * 1.45 + 10;
+          const r = maxR * viscousEase(fillFrac, ms.id * 1.7);
+          const ox = ms.missingFillOrigin.x;
+          const oy = ms.missingFillOrigin.y;
+
+          // Contact meniscus shadow around cavity walls
+          ctx.fillStyle = 'rgba(42, 22, 4, 0.72)';
+          ctx.beginPath();
+          ctx.arc(ox, oy, r + 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(ox, oy, r, 0, Math.PI * 2);
+
+          if (coolProgress < 0.99) {
+            const rimCol = lerpColor([198, 86, 12], [122, 82, 16], coolProgress);
+            const midCol = lerpColor([255, 178, 36], [218, 172, 62], coolProgress);
+            const hotCol = lerpColor([255, 244, 188], [248, 222, 132], coolProgress);
+            const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, Math.max(r, 2));
+            grad.addColorStop(0.0, rgbStr(midCol));
+            grad.addColorStop(0.68, rgbStr(hotCol));
+            grad.addColorStop(0.92, rgbStr(midCol));
+            grad.addColorStop(1.0, rgbStr(rimCol));
+            ctx.fillStyle = grad;
+            ctx.fill();
+          } else {
+            // Burnished 24k metallic gold lacquer infill with realistic convex specular dome
+            const mg = ctx.createLinearGradient(ms.minX, ms.minY, ms.maxX, ms.maxY);
+            mg.addColorStop(0.0, '#6e4a0f');
+            mg.addColorStop(0.24, '#c7952c');
+            mg.addColorStop(0.46, '#f6de8d');
+            mg.addColorStop(0.58, '#fff4c8');
+            mg.addColorStop(0.76, '#b8851f');
+            mg.addColorStop(1.0, '#785212');
+            ctx.fillStyle = mg;
+            ctx.fill();
+          }
+
+          // Inner recessed wall shadow inside the missing marble pocket (3D top-down depth!)
+          ctx.strokeStyle = 'rgba(45, 26, 5, 0.55)';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(poly[0].x, poly[0].y);
+          for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y);
+          ctx.closePath();
+          ctx.stroke();
+
+          if (sweepActive) {
+            const diag = (ms.centroid.x / fracture.slabW) * 0.72 + (ms.centroid.y / fracture.slabH) * 0.28;
+            const band = Math.exp(-Math.pow((diag - sweepPos) / 0.08, 2));
+            if (band > 0.02) {
+              ctx.fillStyle = `rgba(255, 252, 232, ${(band * 0.78).toFixed(3)})`;
+              ctx.fillRect(ms.minX - 2, ms.minY - 2, ms.maxX - ms.minX + 4, ms.maxY - ms.minY + 4);
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      // Render a realistic elongated molten gold teardrop meniscus at an advancing tip
+      function drawMoltenMeniscusBead(x, y, tx, ty, radius, hot) {
+        ctx.save();
+        ctx.translate(x, y);
+        const angle = Math.atan2(ty, tx);
+        ctx.rotate(angle);
+
+        // 1. Contact shadow beneath liquid bead sitting inside the stone crack
+        ctx.beginPath();
+        ctx.ellipse(0.6, 0.8, radius * 1.48, radius * 1.08, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(54, 24, 4, ${(0.62 * hot).toFixed(3)})`;
+        ctx.fill();
+
+        // 2. Elongated convex molten gold teardrop body
+        const grad = ctx.createRadialGradient(
+          radius * 0.12, -radius * 0.22, radius * 0.1,
+          0, 0, radius * 1.4
+        );
+        grad.addColorStop(0.0, '#fffbe6');
+        grad.addColorStop(0.32, '#ffd954');
+        grad.addColorStop(0.68, '#f08c14');
+        grad.addColorStop(1.0, '#9e3e06');
+        ctx.beginPath();
+        ctx.ellipse(-radius * 0.18, 0, radius * 1.38, radius * 0.98, 0, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // 3. Crisp convex top-left liquid metal specular glint (gives unmistakable glossy 3D liquid dome!)
+        ctx.rotate(-angle);
+        ctx.beginPath();
+        ctx.ellipse(-radius * 0.28, -radius * 0.3, radius * 0.48, radius * 0.28, -0.65, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 248, ${(0.92 * hot).toFixed(3)})`;
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawGoldNetwork(t, activeFrontsOut) {
+        if (t < TIMELINE.GOLD_START) return;
+
+        const globalCool = smoothstep(TIMELINE.COOL_START, TIMELINE.COOL_END, t);
+        const unify = easeInOutQuint(smoothstep(TIMELINE.UNIFY_START, TIMELINE.UNIFY_END, t));
+
+        // Brief luminous cooling flash & warm golden pulse
+        const flashPhase = (t - TIMELINE.COOL_START) / 0.9;
+        const coolFlash =
+          flashPhase > 0 && flashPhase < 1
+            ? Math.sin(flashPhase * Math.PI) * Math.exp(-flashPhase * 1.55)
+            : 0;
+        const glowPulse =
+          t >= TIMELINE.COOL_START && t < TIMELINE.COOL_END + 1.3
+            ? Math.sin(clamp((t - TIMELINE.COOL_START) / 2.3, 0, 1) * Math.PI) * 0.55
+            : 0;
+
+        const sweepT = (t - TIMELINE.SWEEP_START) / (TIMELINE.SWEEP_END - TIMELINE.SWEEP_START);
+        const sweepActive = sweepT > -0.15 && sweepT < 1.15;
+        const sweepPos = lerp(-0.18, 1.18, easeInOutQuint(clamp(sweepT, 0, 1)));
+
+        const shimmerActive = globalCool > 0.65;
+        const shimmerTime = Math.max(0, t - TIMELINE.COOL_END);
+
+        // High-contrast 24k polished gold metallic gradient (realistic dark-bronze to champagne-white reflections)
+        const metallicGrad = ctx.createLinearGradient(0, 0, fracture.slabW, fracture.slabH);
+        const shift = Math.sin(shimmerTime * 0.48) * 0.045;
+        metallicGrad.addColorStop(0.0, '#785212');
+        metallicGrad.addColorStop(clamp(0.18 + shift, 0.05, 0.34), '#d2a238');
+        metallicGrad.addColorStop(clamp(0.36 + shift, 0.22, 0.5), '#f5db86');
+        metallicGrad.addColorStop(clamp(0.52 - shift, 0.38, 0.68), '#9b6e1c');
+        metallicGrad.addColorStop(clamp(0.72 + shift, 0.58, 0.86), '#ecc862');
+        metallicGrad.addColorStop(clamp(0.88 - shift, 0.76, 0.96), '#fff1b8');
+        metallicGrad.addColorStop(1.0, '#6e4a0f');
+
+        // Fill missing marble cavities with pooling molten -> metallic gold
+        drawMissingCavityGold(t, globalCool, sweepActive, sweepPos);
+
+        const heatCastStamps = [];
+        const bloomStamps = [];
+        const meniscusBeads = [];
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (const e of fracture.crackEdges) {
+          const rawPU = t > e.tStartU ? clamp((t - e.tStartU) / e.flowDuration, 0, 1) : 0;
+          const rawPV = !e.isHairline && t > e.tStartV ? clamp((t - e.tStartV) / e.flowDuration, 0, 1) : 0;
+          if (rawPU <= 0 && rawPV <= 0) continue;
+
+          // Apply organic viscous fluid easing along each branch
+          const pU = rawPU > 0 ? viscousEase(rawPU, e.flowSeed) : 0;
+          const pV = rawPV > 0 ? viscousEase(rawPV, e.flowSeed + 3.1) : 0;
+
+          const worldPts = e.pts.map((p) => getEdgePointWorld(e, p, fracture.shards));
+          const merged = pU + pV >= 0.996;
+          const seamScale = lerp(1.05, 0.86, unify);
+
+          // Organic thermal cooling wave: outer edges begin cooling slightly before the hottest impact core!
+          const distNorm = clamp(e.distFromImpact / (fracture.diag * 0.55), 0, 1);
+          const localCool = smoothstep(
+            TIMELINE.COOL_START - 0.18 * distNorm,
+            TIMELINE.COOL_END - 0.22 * distNorm,
+            t
+          );
+
+          const spans = [];
+          if (merged) {
+            spans.push({ f0: 0, f1: 1, advancing: false, frontDir: 0 });
+          } else {
+            if (pU > 0) spans.push({ f0: 0, f1: pU, advancing: pU < 0.996, frontDir: 1 });
+            if (pV > 0) spans.push({ f0: 1 - pV, f1: 1, advancing: pV < 0.996, frontDir: -1 });
+          }
+
+          for (const span of spans) {
+            const subPts = slicePolyline(worldPts, e.cumLen, e.length, span.f0, span.f1);
+            if (!subPts || subPts.length < 2) continue;
+
+            const spanLen = Math.max(1e-4, span.f1 - span.f0);
+            const segCount = subPts.length - 1;
+
+            // Draw segment-by-segment so each crack tapers organically from wide core to delicate tips
+            // with natural stone-crevice width modulation (never a uniform ruler-drawn stroke!)
+            for (let si = 0; si < segCount; si++) {
+              const segA = subPts[si];
+              const segB = subPts[si + 1];
+              const fSeg = span.f0 + ((si + 0.5) / segCount) * spanLen;
+              const noiseIdx = Math.min(e.widthNoise.length - 1, Math.floor(fSeg * e.widthNoise.length));
+              const noiseMod = e.widthNoise[noiseIdx] || 1;
+              // Slight natural capillary swell near junctions (ends of edge)
+              const endSwell = e.isHairline ? 1.0 : 1.0 + 0.16 * Math.pow(Math.abs(fSeg * 2 - 1), 3);
+              const baseW = e.isHairline
+                ? lerp(e.widthAtU, e.widthAtV, fSeg) * 1.12
+                : lerp(e.widthAtU, e.widthAtV, fSeg) * seamScale * noiseMod * endSwell;
+
+              // 1. Soft directional micro-shadow on marble beside raised liquid/lacquer seam
+              ctx.beginPath();
+              ctx.moveTo(segA.x + 1.0, segA.y + 1.35);
+              ctx.lineTo(segB.x + 1.0, segB.y + 1.35);
+              ctx.strokeStyle = `rgba(18, 14, 10, ${lerp(0.28, 0.2, localCool).toFixed(3)})`;
+              ctx.lineWidth = Math.max(0.85, baseW + 0.65);
+              ctx.stroke();
+
+              // 2. MOLTEN VISCOUS GOLD LAYER (blackbody thermal + liquid metallic specular)
+              if (localCool < 0.99) {
+                const ageSinceFill = merged ? Math.max(0, t - e.tFinish) : 0;
+                const trailThin = merged ? lerp(1.0, 0.86, clamp(ageSinceFill / 2.8, 0, 1)) : 0.86;
+                const moltenW = Math.max(0.75, baseW * trailThin);
+
+                // Subtle dark bronze-amber meniscus contact where hot liquid meets cold marble
+                ctx.beginPath();
+                ctx.moveTo(segA.x, segA.y);
+                ctx.lineTo(segB.x, segB.y);
+                ctx.strokeStyle = rgbStr(lerpColor([108, 46, 8], [86, 58, 14], localCool), 0.72);
+                ctx.lineWidth = moltenW + 0.9;
+                ctx.stroke();
+
+                // Rich molten copper-amber outer liquid body
+                const outerCol = lerpColor([228, 108, 14], [174, 122, 28], localCool);
+                ctx.strokeStyle = rgbStr(outerCol, 0.98);
+                ctx.lineWidth = moltenW + 0.25;
+                ctx.stroke();
+
+                // Luminous orange-yellow core fluid channel
+                const midCol = lerpColor([255, 190, 44], [232, 190, 78], localCool);
+                ctx.strokeStyle = rgbStr(midCol, 0.98);
+                ctx.lineWidth = Math.max(0.5, moltenW * 0.72);
+                ctx.stroke();
+
+                // Flowing thermal convection ripples drifting downstream along hot molten channels
+                const flowWave = 0.55 + 0.45 * Math.sin(t * 5.6 - fSeg * 11.0 + e.flowSeed);
+                const coreAlpha = clamp((1 - localCool * 0.88) * (0.68 + 0.32 * flowWave) + coolFlash * 0.9, 0, 1);
+
+                // Offset convex upper-left liquid metal specular crest
+                if (coreAlpha > 0.05) {
+                  ctx.beginPath();
+                  ctx.moveTo(segA.x - 0.52, segA.y - 0.62);
+                  ctx.lineTo(segB.x - 0.52, segB.y - 0.62);
+                  ctx.strokeStyle = `rgba(255, 251, 226, ${(coreAlpha * 0.88).toFixed(3)})`;
+                  ctx.lineWidth = Math.max(0.32, moltenW * 0.32);
+                  ctx.stroke();
+                }
+              }
+
+              // 3. SOLIDIFIED BURNISHED 24K METALLIC GOLD (realistic raised urushi + kinpun lacquer)
+              if (localCool > 0.06) {
+                const metalAlpha = smoothstep(0.06, 0.96, localCool);
+                ctx.save();
+                ctx.globalAlpha = metalAlpha;
+
+                const eAng = Math.atan2(segB.y - segA.y, segB.x - segA.x);
+                const midX = (segA.x + segB.x) * 0.5;
+                const midY = (segA.y + segB.y) * 0.5;
+                const diagNorm = (midX / fracture.slabW) * 0.72 + (midY / fracture.slabH) * 0.28;
+
+                // Subtle warm bronze crevice occlusion rim (natural flush seat inside stone, never cartoon outline)
+                ctx.beginPath();
+                ctx.moveTo(segA.x, segA.y);
+                ctx.lineTo(segB.x, segB.y);
+                ctx.strokeStyle = 'rgba(78, 54, 14, 0.52)';
+                ctx.lineWidth = Math.max(0.95, baseW + 0.6);
+                ctx.stroke();
+
+                // Main 24k burnished metallic gold body
+                ctx.strokeStyle = metallicGrad;
+                ctx.lineWidth = Math.max(0.75, baseW + 0.08);
+                ctx.stroke();
+
+                // Darker lower-right slope reflection (3D convex metallic profile)
+                ctx.beginPath();
+                ctx.moveTo(segA.x + 0.42, segA.y + 0.52);
+                ctx.lineTo(segB.x + 0.42, segB.y + 0.52);
+                ctx.strokeStyle = 'rgba(98, 66, 14, 0.36)';
+                ctx.lineWidth = Math.max(0.38, baseW * 0.3);
+                ctx.stroke();
+
+                // Crisp offset upper-left metallic specular ridge modulated by orientation & subtle studio shimmer
+                const orientCatch = 0.36 + 0.64 * Math.abs(Math.sin(eAng - 0.74));
+                const shimmerWave = shimmerActive
+                  ? 0.5 + 0.5 * Math.sin(diagNorm * 8.2 - shimmerTime * 1.05 + eAng * 1.2)
+                  : 0.42;
+                const specAlpha = clamp(0.26 + orientCatch * 0.4 + shimmerWave * 0.28, 0.2, 0.94);
+
+                ctx.beginPath();
+                ctx.moveTo(segA.x - 0.54, segA.y - 0.64);
+                ctx.lineTo(segB.x - 0.54, segB.y - 0.64);
+                ctx.strokeStyle = `rgba(255, 250, 226, ${specAlpha.toFixed(3)})`;
+                ctx.lineWidth = Math.max(0.32, baseW * 0.3);
+                ctx.stroke();
+
+                // Sweeping warm studio light band catching metallic ridges
+                if (sweepActive) {
+                  const band = Math.exp(-Math.pow((diagNorm - sweepPos) / 0.08, 2));
+                  if (band > 0.02) {
+                    ctx.beginPath();
+                    ctx.moveTo(segA.x - 0.42, segA.y - 0.52);
+                    ctx.lineTo(segB.x - 0.42, segB.y - 0.52);
+                    ctx.strokeStyle = `rgba(255, 254, 240, ${(band * 0.96).toFixed(3)})`;
+                    ctx.lineWidth = Math.max(0.75, baseW * 0.64);
+                    ctx.stroke();
+                    if (band > 0.46 && si === Math.floor(segCount * 0.5)) {
+                      bloomStamps.push({
+                        x: midX,
+                        y: midY,
+                        r: 18 + baseW * 4.2,
+                        a: band * 0.36,
+                        sprite: goldGlintSprite
+                      });
+                    }
+                  }
+                }
+
+                ctx.restore();
+              }
+            }
+
+            // Slightly wider, hotter wet molten body directly behind the advancing meniscus bead
+            if (span.advancing && localCool < 0.45) {
+              const frontF = span.frontDir === 1 ? span.f1 : span.f0;
+              const frontW = e.isHairline
+                ? lerp(e.widthAtU, e.widthAtV, frontF) * 1.15
+                : lerp(e.widthAtU, e.widthAtV, frontF) * seamScale;
+              const wetLenFrac = Math.min(0.55, (58 * fracture.wScale) / e.length);
+              const w0 = span.frontDir === 1 ? Math.max(span.f0, span.f1 - wetLenFrac) : span.f0;
+              const w1 = span.frontDir === 1 ? span.f1 : Math.min(span.f1, span.f0 + wetLenFrac);
+              const wetPts = slicePolyline(worldPts, e.cumLen, e.length, w0, w1);
+              if (wetPts && wetPts.length >= 2) {
+                tracePolyline(ctx, wetPts);
+                ctx.strokeStyle = 'rgba(138, 56, 8, 0.72)';
+                ctx.lineWidth = Math.max(1.3, frontW * 1.24 + 0.7);
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255, 172, 30, 0.98)';
+                ctx.lineWidth = Math.max(1.0, frontW * 1.16);
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255, 226, 102, 0.98)';
+                ctx.lineWidth = Math.max(0.7, frontW * 0.7);
+                ctx.stroke();
+
+                tracePolyline(ctx, wetPts, -0.48, -0.58);
+                ctx.strokeStyle = 'rgba(255, 253, 238, 0.96)';
+                ctx.lineWidth = Math.max(0.42, frontW * 0.36);
+                ctx.stroke();
+              }
+
+              const sFront = samplePolyline(worldPts, e.cumLen, e.length, frontF);
+              const beadRad = Math.max(2.0, frontW * 0.7 + 1.1);
+              meniscusBeads.push({
+                x: sFront.x,
+                y: sFront.y,
+                tx: sFront.tx * span.frontDir,
+                ty: sFront.ty * span.frontDir,
+                r: beadRad,
+                hot: 1.0
+              });
+              activeFrontsOut.push({ x: sFront.x, y: sFront.y });
+            }
+
+            // Soft realistic thermal light cast onto surrounding cold marble
+            if (localCool < 0.85 || coolFlash > 0.05 || glowPulse > 0.05) {
+              const heatStrength = clamp((1 - localCool) * 0.45 + coolFlash * 0.65 + glowPulse * 0.3, 0, 1);
+              if (heatStrength > 0.04) {
+                const midPt = subPts[Math.floor(subPts.length * 0.5)];
+                heatCastStamps.push({
+                  x: midPt.x,
+                  y: midPt.y,
+                  r: Math.max(16, e.avgWidth * 4.4 + e.length * 0.2),
+                  a: heatStrength * 0.52
+                });
+              }
+            }
+          }
+        }
+
+        // Subtle organic golden pooling fillets at interior junctions once cooled
+        if (globalCool > 0.2) {
+          const filletAlpha = smoothstep(0.2, 0.95, globalCool);
+          ctx.save();
+          ctx.globalAlpha = filletAlpha;
+          for (const n of fracture.nodes) {
+            if (n.isBorder || n.edges.length < 3 || !isFinite(n.arriveTime) || t < n.arriveTime) continue;
+            const e0 = fracture.edges[n.edges[0]];
+            const wp = getEdgePointWorld(e0, n, fracture.shards);
+            const r = clamp(e0.avgWidth * 0.58, 1.4, 4.2);
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = metallicGrad;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(wp.x - r * 0.25, wp.y - r * 0.28, r * 0.42, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 250, 224, 0.72)';
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // JUNCTION POOLING PUDDLES & OUTER BORDER ENTRY SWELLS
+        // ---------------------------------------------------------------------
+        if (globalCool < 0.88) {
+          const moltenFactor = 1 - globalCool;
+          for (const n of fracture.nodes) {
+            if (!isFinite(n.arriveTime) || t < n.arriveTime) continue;
+
+            let wp = { x: n.x, y: n.y };
+            if (n.edges.length > 0) {
+              wp = getEdgePointWorld(fracture.edges[n.edges[0]], n, fracture.shards);
+            }
+
+            if (n.isBorder) {
+              // Subtle surging pour pool right at the outer viewport border crack opening
+              const pourAge = t - n.arriveTime;
+              const pourGlow = clamp(pourAge / 0.24, 0, 1) * Math.exp(-Math.max(0, pourAge - 0.7) * 0.32) * moltenFactor;
+              if (pourGlow > 0.04) {
+                const inwardAng = Math.atan2(fracture.impact.y - n.y, fracture.impact.x - n.x);
+                meniscusBeads.push({
+                  x: wp.x,
+                  y: wp.y,
+                  tx: Math.cos(inwardAng),
+                  ty: Math.sin(inwardAng),
+                  r: (2.6 + pourGlow * 3.0) * fracture.wScale,
+                  hot: pourGlow
+                });
+              }
+            } else if (n.edges.length >= 3) {
+              // Surface-tension junction pooling: visibly swells while dwelling, then drains into branches!
+              const dwellProg = (t - n.arriveTime) / Math.max(n.dwellDuration, 0.05);
+              let poolAmt = 0;
+              if (dwellProg >= 0 && dwellProg <= 1) {
+                poolAmt = Math.sin(dwellProg * Math.PI * 0.78);
+              } else if (dwellProg > 1 && dwellProg < 3.4) {
+                poolAmt = Math.max(0, 1 - (dwellProg - 1) / 2.4) * 0.62;
+              }
+              poolAmt *= moltenFactor;
+              if (poolAmt > 0.04) {
+                const rad = (2.3 + poolAmt * 4.0) * fracture.wScale;
+                meniscusBeads.push({
+                  x: wp.x,
+                  y: wp.y,
+                  tx: 1,
+                  ty: 0,
+                  r: rad,
+                  hot: poolAmt
+                });
+              }
+            }
+          }
+        }
+
+        ctx.restore();
+
+        // ---------------------------------------------------------------------
+        // REALISTIC THERMAL HEAT CAST ON MARBLE (soft warm light spill)
+        // ---------------------------------------------------------------------
+        if (heatCastStamps.length > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
+          for (const h of heatCastStamps) {
+            ctx.globalAlpha = clamp(h.a, 0, 0.65);
+            ctx.drawImage(marbleHeatCastSprite, h.x - h.r, h.y - h.r, h.r * 2, h.r * 2);
+          }
+          ctx.restore();
+        }
+
+        // Draw crisp 3D glossy convex meniscus beads & junction pools on top
+        for (const b of meniscusBeads) {
+          drawMoltenMeniscusBead(b.x, b.y, b.tx, b.ty, b.r, b.hot);
+        }
+
+        // ---------------------------------------------------------------------
+        // CONTROLLED ADDITIVE INCANDESCENCE & METALLIC SPECULAR GLINTS
+        // ---------------------------------------------------------------------
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (const b of meniscusBeads) {
+          const glowR = b.r * 5.6;
+          ctx.globalAlpha = clamp(0.55 * b.hot, 0, 0.85);
+          ctx.drawImage(moltenBloomSprite, b.x - glowR, b.y - glowR, glowR * 2, glowR * 2);
+        }
+
+        for (const g of bloomStamps) {
+          ctx.globalAlpha = clamp(g.a, 0, 0.85);
+          ctx.drawImage(g.sprite || moltenBloomSprite, g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);
+        }
+
+        // Cooling flash warm golden radiance
+        if (coolFlash > 0.01) {
+          const fx = fracture.impact.x;
+          const fy = fracture.impact.y;
+          const fr = fracture.diag * (0.42 + (1 - coolFlash) * 0.22);
+          ctx.globalAlpha = coolFlash * 0.34;
+          ctx.drawImage(impactFlashSprite, fx - fr, fy - fr, fr * 2, fr * 2);
+        }
+
+        // Subtle continuous specular glints breathing across finished burnished gold
+        if (shimmerActive && !prefersReducedMotion) {
+          const glintFade = smoothstep(0.68, 1.0, globalCool);
+          for (const gl of fracture.glints) {
+            const pulse = Math.pow(Math.max(0, Math.sin(shimmerTime * gl.speed + gl.phase)), 16);
+            if (pulse < 0.03) continue;
+            const pt = gl.edge.pts[gl.ptIndex];
+            const wp = getEdgePointWorld(gl.edge, pt, fracture.shards);
+            const sz = gl.size * (0.7 + pulse * 0.6);
+            ctx.globalAlpha = pulse * glintFade * 0.58;
+            ctx.drawImage(goldGlintSprite, wp.x - sz, wp.y - sz, sz * 2, sz * 2);
+          }
+        }
+
+        // Subtle hot thermal sparks drifting off the most active molten fronts
+        for (const m of heatMotes) {
+          const lf = 1 - m.life / m.maxLife;
+          ctx.globalAlpha = lf * 0.82;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+          ctx.fillStyle = lf > 0.5 ? '#fff6d2' : '#f5921c';
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Sweeping diagonal gallery studio light band across the full-viewport honed marble
+      function drawWarmLightSweep(t) {
+        const sweepT = (t - TIMELINE.SWEEP_START) / (TIMELINE.SWEEP_END - TIMELINE.SWEEP_START);
+        if (sweepT <= 0 || sweepT >= 1) return;
+
+        const p = easeInOutQuint(sweepT);
+        const cx = lerp(-fracture.slabW * 0.3, fracture.slabW * 1.3, p);
+        const bandW = fracture.slabW * 0.24;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const grad = ctx.createLinearGradient(cx - bandW, 0, cx + bandW, fracture.slabH * 0.55);
+        const env = Math.sin(sweepT * Math.PI);
+        grad.addColorStop(0.0, 'rgba(255, 240, 196, 0)');
+        grad.addColorStop(0.36, `rgba(255, 232, 176, ${(0.12 * env).toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(255, 248, 224, ${(0.28 * env).toFixed(3)})`);
+        grad.addColorStop(0.64, `rgba(255, 232, 176, ${(0.12 * env).toFixed(3)})`);
+        grad.addColorStop(1.0, 'rgba(255, 240, 196, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, fracture.slabW, fracture.slabH);
+        ctx.restore();
+      }
+
+      // Surface marble chips & stone dust resting directly on the flat 2D marble plane
+      function drawDebrisParticles(t) {
+        if (t < TIMELINE.IMPACT) return;
+        // Gently brush away surface chips/dust during unification so the finished mended marble reads pristine
+        const cleanFade = 1 - smoothstep(TIMELINE.UNIFY_START, TIMELINE.UNIFY_END - 0.15, t);
+        if (cleanFade < 0.02) return;
+
+        ctx.save();
+        ctx.globalAlpha = cleanFade;
+
+        for (const p of fracture.particles) {
+          if (p.kind === 'dust') {
+            ctx.fillStyle = `rgba(110, 114, 122, ${(p.alpha * 0.55).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x + 1, p.y + 1.2, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(244, 242, 238, ${p.alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const hopScale = 1 + p.hop * 0.005;
+            const shOff = 1.6 + p.hop * 0.14;
+
+            // Crisp grounded contact shadow on the marble surface
+            ctx.save();
+            ctx.translate(p.x + shOff, p.y + shOff * 1.2);
+            ctx.rotate(p.rot);
+            ctx.scale(hopScale, hopScale);
+            ctx.beginPath();
+            ctx.moveTo(p.poly[0].x, p.poly[0].y);
+            for (let i = 1; i < p.poly.length; i++) ctx.lineTo(p.poly[i].x, p.poly[i].y);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(18, 20, 26, ${clamp(0.38 - p.hop * 0.003, 0.12, 0.38).toFixed(3)})`;
+            ctx.fill();
+            ctx.restore();
+
+            // Sharp faceted marble splinter
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.scale(hopScale, hopScale);
+            ctx.beginPath();
+            ctx.moveTo(p.poly[0].x, p.poly[0].y);
+            for (let i = 1; i < p.poly.length; i++) ctx.lineTo(p.poly[i].x, p.poly[i].y);
+            ctx.closePath();
+            ctx.fillStyle = `rgb(${p.shade}, ${p.shade - 2}, ${p.shade - 5})`;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.lineWidth = 0.65;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Brief crisp white impact flash & stone dust shock ring at the impact center
+      function drawImpactFlash(t) {
+        if (t < TIMELINE.IMPACT || t > TIMELINE.IMPACT + 0.3) return;
+        const dt = t - TIMELINE.IMPACT;
+        const flashAlpha = Math.exp(-dt * 18.0);
+        const ix = fracture.impact.x;
+        const iy = fracture.impact.y;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const r = (48 + easeOutCubic(dt / 0.25) * 260) * fracture.wScale;
+        ctx.globalAlpha = clamp(flashAlpha * 0.9, 0, 1);
+        ctx.drawImage(impactFlashSprite, ix - r, iy - r, r * 2, r * 2);
+
+        if (dt < 0.18) {
+          const rf = dt / 0.18;
+          const ringR = (16 + easeOutCubic(rf) * 240) * fracture.wScale;
+          ctx.beginPath();
+          ctx.arc(ix, iy, ringR, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 255, 252, ${((1 - rf) * 0.45).toFixed(3)})`;
+          ctx.lineWidth = (2.2 * (1 - rf) + 0.5) * fracture.wScale;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // MAIN 60FPS ANIMATION LOOP
+      // =========================================================================
+      function render(nowMs) {
+        if (!lastFrameMs) lastFrameMs = nowMs;
+        const dt = Math.min((nowMs - lastFrameMs) / 1000, 0.05);
+        lastFrameMs = nowMs;
+
+        if (prefersReducedMotion) {
+          if (reducedReplayMode) {
+            reducedReplayTime += dt;
+            if (reducedReplayTime >= 3.2) {
+              reducedReplayMode = false;
+              captionEl.classList.add('visible');
+              captionScrimEl.classList.add('visible');
+              replayBtn.classList.add('ready');
+            }
+          }
+          animTime = TIMELINE.TOTAL + 0.5;
+        } else {
+          animTime += dt;
+          if (animTime >= TIMELINE.IMPACT) {
+            const targetDebrisTime = animTime - TIMELINE.IMPACT;
+            const stepDt = Math.min(targetDebrisTime - simParticleTime, 0.05);
+            if (stepDt > 0) {
+              stepDebrisPhysics(stepDt);
+              simParticleTime += stepDt;
+            }
+          }
+        }
+
+        if (!prefersReducedMotion && !captionShown && animTime >= TIMELINE.CAPTION_IN) {
+          captionShown = true;
+          captionEl.classList.add('visible');
+          captionScrimEl.classList.add('visible');
+          replayBtn.classList.add('ready');
+        }
+
+        // Fill dark recessed stone substrate beneath crevices
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (substrateCanvas) {
+          ctx.drawImage(substrateCanvas, 0, 0);
+        } else {
+          ctx.fillStyle = '#111317';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Subtle damped camera micro-shake on impact (with tiny overscale so edges never reveal black!)
+        let shakeX = 0;
+        let shakeY = 0;
+        let shakeScale = 1;
+        if (!prefersReducedMotion && animTime >= TIMELINE.IMPACT && animTime < TIMELINE.IMPACT + 0.3) {
+          const sdt = animTime - TIMELINE.IMPACT;
+          const mag = 8.0 * fracture.wScale * Math.exp(-sdt * 14.5);
+          shakeX = Math.sin(sdt * 124) * mag;
+          shakeY = Math.cos(sdt * 150) * mag * 0.85;
+          shakeScale = 1 + (mag * 2.2) / Math.min(vw, vh);
+        }
+
+        // Always keep fracture coordinates mapped seamlessly to full viewport even mid-resize
+        const fitX = fracture ? vw / fracture.slabW : 1;
+        const fitY = fracture ? vh / fracture.slabH : 1;
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (shakeScale > 1.0001) {
+          ctx.translate(vw * 0.5 + shakeX, vh * 0.5 + shakeY);
+          ctx.scale(shakeScale, shakeScale);
+          ctx.translate(-vw * 0.5, -vh * 0.5);
+        }
+        ctx.scale(fitX, fitY);
+
+        if (prefersReducedMotion) {
+          updateShardTransforms(TIMELINE.TOTAL + 1);
+          const fade = reducedReplayMode ? smoothstep(0, 1.8, reducedReplayTime) : 1;
+          drawShards(TIMELINE.TOTAL + 1, 1);
+          drawCrackLines(TIMELINE.TOTAL + 1);
+          ctx.save();
+          ctx.globalAlpha = fade;
+          drawGoldNetwork(TIMELINE.TOTAL + 1, []);
+          ctx.restore();
+          ctx.restore();
+          requestAnimationFrame(render);
+          return;
+        }
+
+        // Pre-impact: serene pristine full-viewport marble slab resting whole
+        if (animTime < TIMELINE.IMPACT) {
+          ctx.drawImage(marbleCanvas, 0, 0, fracture.slabW, fracture.slabH);
+        } else {
+          updateShardTransforms(animTime);
+
+          const dtImpact = animTime - TIMELINE.IMPACT;
+          const shatterReveal = clamp(dtImpact / 0.13, 0, 1);
+
+          // 1. Individual fractured marble shards with pure 2D-plane 3D lighting & bevels
+          drawShards(animTime, shatterReveal);
+
+          // 2. Dark recessed stone crevices & hairline fissures
+          drawCrackLines(animTime);
+
+          // 3. Realistic viscous liquid gold flowing inward from edges -> burnished 24k metallic gold
+          const activeFronts = [];
+          drawGoldNetwork(animTime, activeFronts);
+          updateHeatMotes(dt, activeFronts);
+
+          // 4. Sweeping diagonal warm gallery light band across unified surface
+          drawWarmLightSweep(animTime);
+
+          // 5. Sharp surface chips & marble dust
+          drawDebrisParticles(animTime);
+
+          // 6. Brief crisp impact flash at fracture epicenter
+          drawImpactFlash(animTime);
+        }
+
+        ctx.restore();
+        requestAnimationFrame(render);
+      }
+
+      // =========================================================================
+      // EVENTS & BOOTSTRAP
+      // =========================================================================
+      replayBtn.addEventListener('click', () => {
+        if (prefersReducedMotion) {
+          reducedReplayMode = true;
+          reducedReplayTime = 0;
+          captionEl.classList.remove('visible');
+          captionScrimEl.classList.remove('visible');
+          initScene(sceneSeed + 137, false);
+        } else {
+          initScene(sceneSeed + 137, false);
+        }
+      });
+
+      reducedMotionQuery.addEventListener('change', (e) => {
+        prefersReducedMotion = e.matches;
+        reducedReplayMode = false;
+        initScene(sceneSeed, false);
+      });
+
+      window.addEventListener('resize', () => handleResize(false));
+
+      handleResize(true);
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
